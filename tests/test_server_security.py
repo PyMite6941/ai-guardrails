@@ -208,11 +208,13 @@ for label, path in [("parent traversal", "../../guardrail.py"),
     out = gs.execute_agent_tool("file_read", {"path": path}, principal=dev)
     check(f"file_read refuses {label}", "content" not in out, str(out)[:80])
 out = gs.execute_agent_tool("file_write", {"path": os.path.join(ROOT, "pwned.py"),
-                                           "content": "x = 1"}, principal=dev)
+                                           "content": "x = 1"}, principal=dev,
+                            confirm=True)
 check("file_write cannot touch the project", not os.path.exists(os.path.join(ROOT, "pwned.py"))
       and not out.get("ok"), out)
+# file_write is destructive, so the tool-call guardrail requires confirm=True.
 out = gs.execute_agent_tool("file_write", {"path": "notes/a.txt", "content": "hello"},
-                            principal=dev)
+                            principal=dev, confirm=True)
 check("file_write works inside the workspace",
       out.get("ok") and open(os.path.join(ws, "notes", "a.txt")).read() == "hello", out)
 out = gs.execute_agent_tool("file_read", {"path": "notes/a.txt"}, principal=dev)
