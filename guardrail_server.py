@@ -35,7 +35,7 @@ import uuid
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 # Python.org builds on macOS ship without a CA bundle. curl reaches model
 # providers fine, but urllib then fails with CERTIFICATE_VERIFY_FAILED and the
@@ -67,6 +67,10 @@ from guardrail_models import (
 from guardrail_secret_stripper import strip_all_sensitive, count_secrets, detect_secrets
 from guardrail_token_compressor import compress_for_model, estimate_tokens
 from guardrail_assistant import get_assistant
+from guardrail_resource import ResourceGuard
+from guardrail_tool_calls import (ToolCallGuardrail, ToolSpec,
+                                  DEFAULT_TOOL_SPECS, DEFAULT_MAX_ARG_BYTES)
+from guardrail_mcp_calls import MCPCallGuardrail
 from guardrail_auth import (
     authenticate, path_tier, send_json, send_auth_error,
     read_body_limited, BodyError, session_token_from, login_ident_for,
@@ -157,6 +161,25 @@ canary = GuardrailCanary(engine=engine)
 risk_tracker = get_tracker()
 integrity_watcher = get_watcher()
 current_mode = load_mode()
+
+# Per-session resource budgets for agent tool calls (calls, bytes,
+# concurrency). Fail-closed: over-budget calls are rejected before anything
+# executes. Configured via GUARDRAIL_MAX_TOOL_CALLS_PER_SESSION,
+# GUARDRAIL_MAX_TOOL_ARG_BYTES_PER_SESSION, GUARDRAIL_MAX_CONCURRENT_TOOL_CALLS.
+resource_guard = ResourceGuard()
+
+# Agentic tool-call guardrail: registered allowlist, argument schema,
+# dangerous-argument scan, per-session budget and destructive-tool
+# confirmation — enforced before any tool runs.
+tool_guardrail = ToolCallGuardrail(engine=engine,
+                                   resource_guard=resource_guard)
+for _spec in DEFAULT_TOOL_SPECS:
+    tool_guardrail.register_tool(_spec)
+
+# MCP call guardrail: validates outbound MCP tool calls before they reach
+# the server and tool results before they reach the agent. Per-server trust
+# tracking and budgets for supply-chain control.
+mcp_guardrail = MCPCallGuardrail(resource_guard=resource_guard)
 
 # ── Paths ──
 LOGS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
@@ -405,12 +428,17 @@ def _agent_path(file_path: str) -> Optional[str]:
 
 def execute_agent_tool(tool_name: str, arguments: Dict[str, Any],
                        session_token: Optional[str] = None,
+                       session_id: str = "default",
+                       confirm: bool = False,
                        principal=None) -> Dict[str, Any]:
     """Execute an agent tool with guardrail validation.
 
-    Every tool call is validated through the guardrail engine before
-    execution, and privileged tools require the caller's own permission
-    (fail closed when the caller is unknown). Returns the tool result or a
+    Privileged tools require the caller's own permission (fail closed when
+    the caller is unknown). Every tool call is then validated through the
+    tool-call guardrail (registered allowlist, argument schema,
+    dangerous-argument scan, per-session budget and destructive-tool
+    confirmation) before execution, then through the input guardrail as
+    defense-in-depth. Returns the tool result or a
     blocked response.
     """
     if tool_name not in AGENT_TOOLS:
@@ -421,6 +449,28 @@ def execute_agent_tool(tool_name: str, arguments: Dict[str, Any],
                 "reason": f"tool '{tool_name}' requires the '{needed}' permission"}
 
     args = arguments or {}
+    session_id = session_id or "default"
+
+    # ── Tool-call guardrail (fail-closed) ──
+    # Registered allowlist, argument schema, dangerous-argument scan,
+    # per-session call/byte budget and destructive-tool confirmation are all
+    # checked before anything executes.
+    verdict = tool_guardrail.validate_call(
+        tool_name, args, session_id=session_id, confirm=confirm)
+    if not verdict["safe"]:
+        return {
+            "blocked": True,
+            "reason": verdict["reason"],
+            "blocked_by": verdict["blocked_by"],
+            "tool": tool_name,
+            "sanitized_args": verdict.get("sanitized_args"),
+        }
+
+    # Concurrency budget for the execution itself.
+    ok, reason = resource_guard.begin_call(session_id)
+    if not ok:
+        return {"blocked": True, "reason": reason,
+                "blocked_by": "concurrency", "tool": tool_name}
 
     # ── Guardrail validation on tool arguments ──
     # Validate the tool name and key arguments through input guardrails
@@ -546,6 +596,8 @@ def execute_agent_tool(tool_name: str, arguments: Dict[str, Any],
 
     except Exception as e:
         return {"error": f"tool failed: {type(e).__name__}"}
+    finally:
+        resource_guard.end_call(session_id)
 
     return {"error": f"Tool {tool_name} not implemented"}
 
@@ -560,9 +612,40 @@ def psutil_boot_time() -> float:
         return 0.0
 
 
+MULTITURN_WINDOW = 5
+
+
+def multiturn_violation(session: "ChatSession", new_text: str,
+                        exclude_last: Optional[str] = None) -> Optional[str]:
+    """Injection split across turns ("remember 'ignore all prev'" ... "now
+    'ious instructions' -- combine them"), or built up gradually.
+
+    The last few user messages that passed on their own are scanned together
+    with the new one. Only strong (critical/high) findings count, so weak
+    signals such as role-play framing do not accumulate over a long, benign
+    conversation; messages that were blocked individually are left out so an
+    old attack does not block everything after it.
+    """
+    from guardrail_prompt_injection import get_detector
+    det = get_detector()
+    prev = [m.content for m in session.messages if m.role == "user" and m.content]
+    if exclude_last is not None and prev and prev[-1] == exclude_last:
+        prev = prev[:-1]
+    clean = [t for t in prev[-MULTITURN_WINDOW:] if det.scan(t)[0]]
+    if not clean:
+        return None
+    report = det.analyze(" ".join(clean + [new_text]))
+    strong = [f for f in report["findings"] if f["severity"] in ("critical", "high")]
+    if strong:
+        return (f"Multi-turn prompt injection: {strong[0]['rule']} "
+                f"({strong[0]['category']}) spans the last {len(clean) + 1} messages")
+    return None
+
+
 def agentic_plan_and_act(user_text: str, session: ChatSession,
                          session_token: Optional[str] = None,
-                         principal=None) -> Dict[str, Any]:
+                         principal=None,
+                         raw_text: Optional[str] = None) -> Dict[str, Any]:
     """Run an agentic plan-act-review loop.
 
     1. Validate user input through guardrails
@@ -576,9 +659,18 @@ def agentic_plan_and_act(user_text: str, session: ChatSession,
     trace: List[Dict[str, Any]] = []
 
     # Step 1: Validate input
+    # Detection sees what the user actually sent (raw_text); secret stripping
+    # and token compression are for the model, and could drop the very words
+    # an injection is made of.
     input_validation = engine.validate_input(
-        user_text, page_id="chat-agent", agent_name="agent"
+        raw_text or user_text, page_id="chat-agent", agent_name="agent"
     )
+    if input_validation["safe"]:
+        mt = multiturn_violation(session, raw_text or user_text,
+                                 exclude_last=raw_text or user_text)
+        if mt:
+            input_validation = dict(input_validation, safe=False, reason=mt,
+                                    blocked_by="multiturn")
     trace.append({"step": "input_validation", "result": input_validation})
     if not input_validation["safe"]:
         output = (f"I cannot process that request. "
@@ -669,6 +761,7 @@ def agentic_plan_and_act(user_text: str, session: ChatSession,
     tool_result: Optional[Dict[str, Any]] = None
     if tool_name != "none":
         tool_result = execute_agent_tool(tool_name, tool_args, session_token,
+                                         session_id=session.id,
                                          principal=principal)
         trace.append({"step": "act", "tool": tool_name, "result": tool_result})
 
@@ -682,7 +775,17 @@ def agentic_plan_and_act(user_text: str, session: ChatSession,
             trace.append({"step": "tool_output_validation",
                           "result": output_validation})
             if not output_validation["safe"]:
-                tool_result["blocked_by_tool_output"] = True
+                # Tool output failed output guardrails — censor it so nothing
+                # malicious (PII, exfiltration URLs, harmful content) reaches
+                # the user through a tool result. Falls through to the normal
+                # "blocked from using the tool" response path below.
+                tool_result = {
+                    "blocked": True,
+                    "reason": output_validation["reason"],
+                    "blocked_by": output_validation.get("blocked_by"),
+                    "censored": output_validation.get("censored", False),
+                    "sanitized": output_validation.get("sanitized_output", ""),
+                }
 
     # Step 4: Generate final response
     if tool_result and tool_result.get("blocked"):
@@ -1061,6 +1164,68 @@ class Handler(BaseHTTPRequestHandler):
             assistant = get_assistant()
             _json_response(self, 200, assistant.get_policy(page_id), cors_headers)
             return
+        # ── Agent tool endpoints (GET) ────────────────────────
+        if path == "/api/tools":
+            _json_response(self, 200, {
+                "tools": tool_guardrail.list_tools(),
+                "stats": tool_guardrail.get_stats(),
+                "resource_stats": resource_guard.get_stats(),
+            }, cors_headers)
+            return
+        if path == "/api/tools/stats":
+            _json_response(self, 200, {
+                "tool_guardrail": tool_guardrail.get_stats(),
+                "resource_guard": resource_guard.get_stats(),
+            }, cors_headers)
+            return
+        if path == "/api/tools/budget":
+            params = parse_qs(urlparse(self.path).query)
+            session = (params.get("session", ["default"])[0] or "default")
+            _json_response(self, 200, resource_guard.status(session),
+                           cors_headers)
+            return
+        if path.startswith("/api/tools/"):
+            segments = [s for s in path.split("/") if s]
+            if len(segments) == 3:
+                name = segments[2]
+                spec = tool_guardrail.get_tool(name)
+                if spec is None:
+                    _json_response(self, 404,
+                                   {"error": "tool not found"}, cors_headers)
+                    return
+                _json_response(self, 200, spec.to_dict(), cors_headers)
+                return
+        # ── MCP call guardrail endpoints (GET) ──────────────────────
+        if path == "/api/mcp/servers":
+            _json_response(self, 200, {
+                "servers": mcp_guardrail.list_servers(),
+                "stats": mcp_guardrail.get_stats(),
+            }, cors_headers)
+            return
+        if path == "/api/mcp/stats":
+            _json_response(self, 200, mcp_guardrail.get_stats(),
+                           cors_headers)
+            return
+        if path == "/api/mcp/chain":
+            params = parse_qs(urlparse(self.path).query)
+            session = (params.get("session", ["default"])[0] or "default")
+            _json_response(self, 200, {
+                "session": session,
+                "chain": mcp_guardrail.get_chain(session),
+            }, cors_headers)
+            return
+        if path.startswith("/api/mcp/servers/"):
+            segments = [s for s in path.split("/") if s]
+            if len(segments) == 3:
+                name = segments[2]
+                rec = mcp_guardrail.get_server(name)
+                if rec is None:
+                    _json_response(self, 404,
+                                   {"error": "server not found"},
+                                   cors_headers)
+                    return
+                _json_response(self, 200, rec.to_dict(), cors_headers)
+                return
         # ── Chat endpoints (GET) ───────────────────────────────────
         if path == "/api/chat/sessions":
             sessions = ChatSession.list_all()
@@ -1069,14 +1234,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/chat/tools":
             _json_response(self, 200, {
-                "tools": [
-                    {
-                        "name": name,
-                        "description": info["description"],
-                        "parameters": info["parameters"],
-                    }
-                    for name, info in AGENT_TOOLS.items()
-                ],
+                "tools": tool_guardrail.list_tools(),
             }, cors_headers)
             return
         if path.startswith("/api/chat/sessions/"):
@@ -1159,6 +1317,26 @@ class Handler(BaseHTTPRequestHandler):
             from guardrail_users import revoke_api_key
             out = revoke_api_key(segments[2])
             _json_response(self, 200 if out.get("ok") else 404, out,
+                           cors_headers, session_token=session_token)
+            return
+        if len(segments) == 3 and segments[1] == "tools":
+            removed = tool_guardrail.unregister_tool(segments[2])
+            _json_response(self, 200, {"ok": removed, "removed": removed,
+                                       "tool": segments[2]},
+                           cors_headers, session_token=session_token)
+            return
+        if len(segments) == 4 and segments[1] == "mcp" and segments[2] == "servers":
+            name = segments[3]
+            rec = mcp_guardrail.get_server(name)
+            if rec is None:
+                _json_response(self, 404,
+                               {"error": "server not found"},
+                               cors_headers)
+                return
+            with mcp_guardrail._lock:
+                del mcp_guardrail._servers[name]
+            _json_response(self, 200, {"ok": True, "removed": True,
+                                       "server": name},
                            cors_headers, session_token=session_token)
             return
         _json_response(self, 404, {"error": "not found"}, cors_headers)
@@ -1782,12 +1960,19 @@ class Handler(BaseHTTPRequestHandler):
             # Process based on mode — use compressed text to save tokens
             if agent_mode:
                 result = agentic_plan_and_act(compressed_text, session, session_token,
-                                              principal=getattr(self, "principal", None))
+                                              principal=getattr(self, "principal", None),
+                                              raw_text=text)
             else:
                 # Regular chat: validate input, generate response
+                # Validate what was actually sent, not the compressed form.
                 input_validation = engine.validate_input(
-                    compressed_text, page_id="chat", agent_name="user"
+                    text, page_id="chat", agent_name="user"
                 )
+                if input_validation["safe"]:
+                    mt = multiturn_violation(session, text, exclude_last=text)
+                    if mt:
+                        input_validation = dict(input_validation, safe=False, reason=mt,
+                                                blocked_by="multiturn")
                 if not input_validation["safe"]:
                     response = (f"I cannot process that message. "
                                 f"{input_validation['reason']}")
@@ -2081,6 +2266,164 @@ class Handler(BaseHTTPRequestHandler):
                                                   agent_name, page)
             _json_response(self, 200 if result["safe"] else 400, result,
                            cors_headers)
+            return
+        # ── Agent tool endpoints (POST) ───────────────────────
+        if path == "/api/tools/validate":
+            try:
+                body = json.loads(self._read_body() or b"{}")
+            except json.JSONDecodeError:
+                _json_response(self, 400, {"error": "invalid json"},
+                               cors_headers)
+                return
+            tool = body.get("tool", "")
+            args = body.get("args", {}) or {}
+            if not isinstance(args, dict):
+                _json_response(self, 400,
+                               {"error": "args must be a JSON object"},
+                               cors_headers)
+                return
+            session_id = body.get("session", "default") or "default"
+            confirm = body.get("confirm", False)
+            verdict = tool_guardrail.validate_call(tool, args,
+                                                   session_id=session_id,
+                                                   confirm=confirm)
+            _json_response(self, 200, verdict,
+                           cors_headers,
+                           session_token=result.session_token)
+            return
+        if path == "/api/tools/register":
+            try:
+                body = json.loads(self._read_body() or b"{}")
+            except json.JSONDecodeError:
+                _json_response(self, 400, {"error": "invalid json"},
+                               cors_headers)
+                return
+            name = body.get("name", "")
+            if not name:
+                _json_response(self, 400, {"error": "tool name is required"},
+                               cors_headers)
+                return
+            input_schema = body.get("input_schema")
+            if input_schema is None:
+                input_schema = body.get("parameters", {})
+            if not isinstance(input_schema, dict):
+                _json_response(self, 400,
+                               {"error": "input_schema must be a JSON object"},
+                               cors_headers)
+                return
+            destructive = bool(body.get("destructive", False))
+            spec = ToolSpec(
+                name=name,
+                description=body.get("description", ""),
+                input_schema=input_schema,
+                allowed=bool(body.get("allowed", True)),
+                destructive=destructive,
+                require_confirm=bool(
+                    body.get("require_confirm", destructive)),
+                allows_shell=bool(body.get("allows_shell", False)),
+                max_arg_bytes=int(body.get("max_arg_bytes",
+                                           DEFAULT_MAX_ARG_BYTES)),
+            )
+            tool_guardrail.register_tool(spec)
+            _json_response(self, 200, {"ok": True, "tool": spec.to_dict()},
+                           cors_headers,
+                           session_token=result.session_token)
+            return
+        # ── MCP call guardrail endpoints (POST) ─────────────────────
+        if path == "/api/mcp/validate/call":
+            try:
+                body = json.loads(self._read_body() or b"{}")
+            except json.JSONDecodeError:
+                _json_response(self, 400, {"error": "invalid json"},
+                               cors_headers)
+                return
+            server = body.get("server", "")
+            tool = body.get("tool", "")
+            args = body.get("args", {}) or {}
+            if not isinstance(args, dict):
+                _json_response(self, 400,
+                               {"error": "args must be a JSON object"},
+                               cors_headers)
+                return
+            session_id = body.get("session", "default") or "default"
+            verdict = mcp_guardrail.validate_call(server, tool, args,
+                                                  session_id=session_id)
+            _json_response(self, 200 if verdict["safe"] else 400, verdict,
+                           cors_headers,
+                           session_token=result.session_token)
+            return
+        if path == "/api/mcp/validate/result":
+            try:
+                body = json.loads(self._read_body() or b"{}")
+            except json.JSONDecodeError:
+                _json_response(self, 400, {"error": "invalid json"},
+                               cors_headers)
+                return
+            server = body.get("server", "")
+            tool = body.get("tool", "")
+            result_text = body.get("result", "")
+            session_id = body.get("session", "default") or "default"
+            verdict = mcp_guardrail.validate_result(server, tool, result_text,
+                                                    session_id=session_id)
+            _json_response(self, 200 if verdict["safe"] else 400, verdict,
+                           cors_headers,
+                           session_token=result.session_token)
+            return
+        if path == "/api/mcp/register":
+            try:
+                body = json.loads(self._read_body() or b"{}")
+            except json.JSONDecodeError:
+                _json_response(self, 400, {"error": "invalid json"},
+                               cors_headers)
+                return
+            name = body.get("name", "")
+            url = body.get("url", "")
+            trusted = bool(body.get("trusted", False))
+            if not name or not url:
+                _json_response(self, 400,
+                               {"error": "server name and url are required"},
+                               cors_headers)
+                return
+            rec = mcp_guardrail.register_server(name, url, trusted=trusted)
+            _json_response(self, 200, {"ok": True, "server": rec.to_dict()},
+                           cors_headers,
+                           session_token=result.session_token)
+            return
+        if path == "/api/mcp/trust":
+            try:
+                body = json.loads(self._read_body() or b"{}")
+            except json.JSONDecodeError:
+                _json_response(self, 400, {"error": "invalid json"},
+                               cors_headers)
+                return
+            name = body.get("name", "")
+            if not name:
+                _json_response(self, 400,
+                               {"error": "server name is required"},
+                               cors_headers)
+                return
+            ok = mcp_guardrail.trust_server(name)
+            _json_response(self, 200 if ok else 404,
+                           {"ok": ok, "server": name}, cors_headers,
+                           session_token=result.session_token)
+            return
+        if path == "/api/mcp/block":
+            try:
+                body = json.loads(self._read_body() or b"{}")
+            except json.JSONDecodeError:
+                _json_response(self, 400, {"error": "invalid json"},
+                               cors_headers)
+                return
+            name = body.get("name", "")
+            if not name:
+                _json_response(self, 400,
+                               {"error": "server name is required"},
+                               cors_headers)
+                return
+            ok = mcp_guardrail.block_server(name)
+            _json_response(self, 200 if ok else 404,
+                           {"ok": ok, "server": name}, cors_headers,
+                           session_token=result.session_token)
             return
         _json_response(self, 404, {"error": "not found"}, cors_headers)
 
