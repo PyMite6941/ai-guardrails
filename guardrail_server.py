@@ -27,6 +27,7 @@
 #=============================================================================
 
 import json
+import re
 import os
 import subprocess
 import sys
@@ -309,6 +310,8 @@ class ChatSession:
 
     @classmethod
     def load(cls, session_id: str) -> Optional["ChatSession"]:
+        if not _valid_chat_session_id(session_id):
+            return None
         path = os.path.join(CHAT_SESSIONS_DIR, f"{session_id}.json")
         if not os.path.exists(path):
             return None
@@ -348,6 +351,12 @@ class ChatSession:
 
 # In-memory session cache
 _chat_sessions: Dict[str, ChatSession] = {}
+# Session ids become file names; anything else (e.g. "../../x", "..\\x") is refused.
+_CHAT_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _valid_chat_session_id(session_id: Any) -> bool:
+    return isinstance(session_id, str) and bool(_CHAT_SESSION_ID_RE.match(session_id))
 
 
 def get_chat_session(session_id: str) -> Optional[ChatSession]:
@@ -369,6 +378,8 @@ def create_chat_session(title: str = "New Chat",
 
 
 def delete_chat_session(session_id: str) -> bool:
+    if not _valid_chat_session_id(session_id):
+        return False
     path = os.path.join(CHAT_SESSIONS_DIR, f"{session_id}.json")
     if os.path.exists(path):
         os.remove(path)
@@ -1455,18 +1466,13 @@ class Handler(BaseHTTPRequestHandler):
             password = body.get("password", "")
             totp_code = body.get("totp_code", "")
             backup_code = body.get("backup_code", "")
-            # Build args for the shell script
-            script_args = ["reenable"]
-            if password:
-                script_args += ["--password", password]
-            if totp_code:
-                script_args += ["--totp", totp_code]
-            if backup_code:
-                script_args += ["--backup", backup_code]
+            from guardrail_auth import emergency_reenable_env
             proc = subprocess.run(["bash", os.path.join(
                 os.path.dirname(os.path.abspath(__file__)),
-                "scripts", "emergency-override.sh")] + script_args,
-                           capture_output=True, text=True, timeout=30)
+                "scripts", "emergency-override.sh"), "reenable"],
+                           capture_output=True, text=True, timeout=30,
+                           env=emergency_reenable_env(password, totp_code,
+                                                      backup_code))
             if proc.returncode == 0:
                 _log_auth_event("emergency_reenable_ok",
                                _client_ip(self),
