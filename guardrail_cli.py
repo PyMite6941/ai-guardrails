@@ -242,14 +242,10 @@ def cmd_emergency(args):
         pw = args.get("--pw", "")
         totp = args.get("--totp", "")
         backup = args.get("--backup", "")
-        cmd_list = ["bash", script, "reenable"]
-        if pw:
-            cmd_list += ["--password", pw]
-        if totp:
-            cmd_list += ["--totp", totp]
-        if backup:
-            cmd_list += ["--backup", backup]
-        result = subprocess.run(cmd_list, capture_output=True, text=True)
+        from guardrail_auth import emergency_reenable_env
+        result = subprocess.run(["bash", script, "reenable"],
+                                capture_output=True, text=True,
+                                env=emergency_reenable_env(pw, totp, backup))
         print(result.stdout, end="")
         if result.stderr:
             print(result.stderr, end="", file=sys.stderr)
@@ -634,8 +630,14 @@ def cmd_setup(args):
             env_lines.append(f"{provider_key_env}={api_key}\\n")
         ok(f"  Provider configured: {provider['name']}")
 
-    with open(env_path, "w") as f:
+    # API keys live here: create/replace it readable by the owner only (0600).
+    fd = os.open(env_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
         f.writelines(env_lines)
+    try:
+        os.chmod(env_path, 0o600)  # an existing file keeps its old mode otherwise
+    except OSError:
+        pass
 
     ok("Model provider saved to .env")
     info("  Source it before starting: source .env && python3 guardrail_cli.py start")

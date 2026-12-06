@@ -60,6 +60,10 @@ class AIGuardrails {
   constructor(options = {}) {
     this.baseUrl = options.baseUrl || null;
     this.timeout = options.timeout || 5000;
+    // TLS certificates are verified. For a self-signed server pass its CA
+    // (options.ca); options.rejectUnauthorized = false is a last resort.
+    this.ca = options.ca;
+    this.rejectUnauthorized = options.rejectUnauthorized !== false;
     this.defaultPage = options.page || "default";
     this.defaultAgent = options.agent || "assistant";
   }
@@ -130,7 +134,8 @@ class AIGuardrails {
         method,
         headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body || "") },
         timeout: this.timeout,
-        rejectUnauthorized: false,
+        rejectUnauthorized: this.rejectUnauthorized,
+        ...(this.ca ? { ca: this.ca } : {}),
       };
       const req = (isHttps ? https : http).request(opts, (res) => {
         let data = "";

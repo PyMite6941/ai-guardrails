@@ -997,6 +997,24 @@ def required_permission(path: str, method: str = "GET"):
     return None
 
 
+def emergency_reenable_env(password: str = "", totp_code: str = "",
+                           backup_code: str = "") -> Dict[str, str]:
+    """Environment for `emergency-override.sh reenable`.
+
+    Credentials go in the child's environment, not its argv: argv is visible
+    to every local user in the process list, the environment is not.
+    """
+    env = dict(os.environ)
+    for key, value in (("GUARDRAIL_REENABLE_PASSWORD", password),
+                       ("GUARDRAIL_REENABLE_TOTP", totp_code),
+                       ("GUARDRAIL_REENABLE_BACKUP", backup_code)):
+        if value:
+            env[key] = str(value)
+        else:
+            env.pop(key, None)
+    return env
+
+
 def path_tier(path: str, method: str = "GET") -> str:
     """Backward-compatible tier name derived from the permission table.
 

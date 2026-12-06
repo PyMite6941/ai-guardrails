@@ -5,6 +5,10 @@
 export interface GuardrailOptions {
   baseUrl?: string;
   timeout?: number;
+  /** Extra CA certificate(s) to trust, e.g. for a self-signed server. */
+  ca?: string | Buffer | Array<string | Buffer>;
+  /** TLS certificates are verified unless this is false (not recommended). */
+  rejectUnauthorized?: boolean;
   page?: string;
   agent?: string;
 }
