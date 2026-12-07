@@ -789,6 +789,13 @@ class GuardrailEngine:
     def _log_event(self, page_id: str, check_name: str, reason: str,
                    agent: str, preview: str) -> None:
         ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # The preview is the output that was blocked, often *because* it held a
+        # secret: never write that secret to the log in clear text.
+        try:
+            from guardrail_secret_stripper import strip_all_sensitive
+            preview = strip_all_sensitive(preview)
+        except Exception:
+            preview = "[preview withheld]"
         entry = {
             "timestamp": ts, "session": self.session_id, "page": page_id,
             "check": check_name, "agent": agent, "reason": reason,
