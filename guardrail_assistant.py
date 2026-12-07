@@ -408,15 +408,12 @@ class AssistantManager:
             os.path.dirname(os.path.abspath(__file__)),
             "scripts", "emergency-override.sh",
         )
-        cmd = ["bash", script, "reenable"]
-        if password:
-            cmd += ["--password", password]
-        if totp_code:
-            cmd += ["--totp", totp_code]
-        if backup_code:
-            cmd += ["--backup", backup_code]
+        from guardrail_auth import emergency_reenable_env
         result = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=30,
+            ["bash", script, "reenable"], capture_output=True, text=True,
+            timeout=30,
+            env=emergency_reenable_env(password, totp_code or "",
+                                       backup_code or ""),
         )
         ok = result.returncode == 0
         _log_auth_event(

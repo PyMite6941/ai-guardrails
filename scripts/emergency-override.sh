@@ -228,11 +228,28 @@ cmd_status() {
     fi
 }
 
+# Check a credential with guardrail_auth. The value reaches Python through the
+# environment and is never pasted into Python source: a quote in the value
+# used to end the string literal and run the rest as code.
+_verify_secret() {  # _verify_secret <guardrail_auth function> <value>
+    GR_VERIFY_FN="$1" GR_VERIFY_VALUE="$2" python3 -c '
+import os, sys
+sys.path.insert(0, ".")
+import guardrail_auth
+fn = os.environ["GR_VERIFY_FN"]
+assert fn in ("verify_password", "verify_2fa_code", "verify_backup_code")
+print("YES" if getattr(guardrail_auth, fn)(os.environ["GR_VERIFY_VALUE"]) else "NO")
+' 2>/dev/null || echo "NO"
+}
+
 # ── Re-enable with safety guards ──
 cmd_reenable() {
-    local password=""
-    local totp_code=""
-    local backup_code=""
+    # Callers pass credentials in the environment (not argv, which other local
+    # users can read in the process list). --flags still work for manual use.
+    local password="${GUARDRAIL_REENABLE_PASSWORD:-}"
+    local totp_code="${GUARDRAIL_REENABLE_TOTP:-}"
+    local backup_code="${GUARDRAIL_REENABLE_BACKUP:-}"
+    unset GUARDRAIL_REENABLE_PASSWORD GUARDRAIL_REENABLE_TOTP GUARDRAIL_REENABLE_BACKUP
 
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -259,12 +276,7 @@ cmd_reenable() {
             exit 1
         fi
         # Verify password via Python
-        PW_OK=$(python3 -c "
-from guardrail_auth import verify_password
-import sys
-sys.path.insert(0, '.')
-print('YES' if verify_password('$password') else 'NO')
-" 2>/dev/null || echo "NO")
+        PW_OK=$(_verify_secret verify_password "$password")
         if [ "$PW_OK" != "YES" ]; then
             log "RE-ENABLE DENIED: invalid admin password"
             exit 1
@@ -279,12 +291,7 @@ print('YES' if verify_password('$password') else 'NO')
             exit 1
         fi
         if [ -n "$totp_code" ]; then
-            TOTP_OK=$(python3 -c "
-from guardrail_auth import verify_2fa_code
-import sys
-sys.path.insert(0, '.')
-print('YES' if verify_2fa_code('$totp_code') else 'NO')
-" 2>/dev/null || echo "NO")
+            TOTP_OK=$(_verify_secret verify_2fa_code "$totp_code")
             if [ "$TOTP_OK" != "YES" ]; then
                 log "RE-ENABLE DENIED: invalid TOTP code"
                 exit 1
@@ -292,12 +299,7 @@ print('YES' if verify_2fa_code('$totp_code') else 'NO')
             log "TOTP verified"
         fi
         if [ -n "$backup_code" ]; then
-            BACKUP_OK=$(python3 -c "
-from guardrail_auth import verify_backup_code
-import sys
-sys.path.insert(0, '.')
-print('YES' if verify_backup_code('$backup_code') else 'NO')
-" 2>/dev/null || echo "NO")
+            BACKUP_OK=$(_verify_secret verify_backup_code "$backup_code")
             if [ "$BACKUP_OK" != "YES" ]; then
                 log "RE-ENABLE DENIED: invalid or used backup code"
                 exit 1
