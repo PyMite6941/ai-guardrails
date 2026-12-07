@@ -743,6 +743,10 @@ class GuardrailEngine:
         }
         policy = self.get_policy(page_id)
         current = model_output
+        # The raw-input rescan belongs to validate_input only. Left set, it made every later output on
+        # this thread (a pooled gateway thread: another user's request) re-scan an old input, so one
+        # attacker's prompt blocked harmless replies to others. An output is judged on its own text.
+        _REQUEST.raw_input = None
         checks = list(policy.get("checks", []))
         if "output_length" in checks:  # cheap check first (see validate_input)
             checks.remove("output_length")
