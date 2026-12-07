@@ -93,6 +93,12 @@ Outbound model calls go through `guardrail_net.urlopen_http`, which only
 speaks HTTP(S), also across redirects, so a tampered endpoint URL cannot read
 `file://` paths.
 
+Inputs are scanned twice: the sanitized text and the raw text as sent, so a
+sanitizing step can never hide an attack from the detectors. The raw copy is
+per request: since 1.0.2 an output is judged only on its own text (before,
+a later output on the same server thread was re-scanned against an earlier
+input, so one user's attack could block another user's harmless reply).
+
 Deterministic rules are one layer. Keep the model classifier, the outer
 monitor, and least-privilege tools enabled. No text filter alone stops an
 adaptive attacker.

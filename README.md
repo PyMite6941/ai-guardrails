@@ -553,20 +553,47 @@ endpoint with no explicit policy returns 403 rather than becoming world-readable
 
 ## npm package
 
-`@pymite6941/ai-guardrails` — Node.js client embed:
+`@ai-clyde/ai-guardrails` (current: 1.0.2, see [CHANGELOG.md](CHANGELOG.md)) — Node.js client embed:
+
+```bash
+npm install @ai-clyde/ai-guardrails
+```
 
 ```js
-const { AIGuardrails } = require("@pymite6941/ai-guardrails");
+const { AIGuardrails } = require("@ai-clyde/ai-guardrails");
 const guard = new AIGuardrails({ baseUrl: "http://localhost:8083" });
 const res = await guard.validateOutput(modelOutput, { page: "example.com", agent: "assistant" });
 if (!res.safe) { /* block: res.reason, res.blockedBy */ }
 ```
 
-Standalone (no server) client-side rules are included.
+Standalone (no server) client-side rules are included. The package also ships the Python engine and every
+module it imports (`python3 -c "import guardrail"` works from the unpacked package; 1.0.1 was missing
+`guardrail_auth.py` and five others, so use 1.0.2).
+
+## Rule-engine package (`guardrails/`)
+
+`guardrails/` is a small composable engine: `GuardrailEngine` with named input/output rules from
+`guardrails/rules.py` (jailbreak, encoding evasion, PII, harmful content, dangerous code, exfiltration,
+system-prompt leakage, output sanitization, ...). Clyde AI runs it as one of its layers:
+
+```python
+from guardrails.core import GuardrailEngine
+from guardrails import rules
+
+engine = GuardrailEngine(name="my-app")
+engine.register_input_rule("rule_jailbreak", rules.rule_jailbreak)
+engine.register_output_rule("rule_harmful_content", rules.rule_harmful_content)
+result = engine.validate_input(user_text, context="user")
+if not result.safe:
+    ...  # result.reason
+```
+
+It lives in this repo, not in the npm package. This repo and Clyde AI's `clyde_guard/` hold the same code;
+changes are synced both ways (see CHANGELOG.md).
 
 ## Tests
 
-Thirteen suites, all stdlib, each in its own process:
+Eighteen suites, all stdlib, each in its own process:
 
 ```
 python3 tests/run_all.py              # all suites
@@ -588,6 +615,13 @@ python3 tests/run_all.py detection    # just one
 | `test_classifier_e2e.py` | the model layer actually runs on `/api/validate`: mock endpoint in place of Nebius, escalate-only behaviour, bearer key delivery, counter accuracy |
 | `test_server_security.py` | live-server attacks: login lockout via path variants, rate-limit bypass via rotating API keys, negative/oversized Content-Length, spoofed `X-Forwarded-For`, exception text leakage |
 | `test_detection.py` | evasion resistance (homoglyph, zero-width, tag/emoji smuggling, leet, spacing, encodings, templates, 2 non-Latin scripts), false-positive traps, ReDoS time budget, fail-closed wiring |
+| `test_tool_calls.py` | agentic tool calls: default-deny registry, schemas, dangerous arguments, per-session budgets |
+| `test_mcp_scanner.py` + `test_mcp_calls.py` | MCP server manifests and MCP tool calls |
+| `test_security_fixes.py` | the 2026-12-06 security review fixes (credentials out of argv, session-id paths, redirects, TLS) |
+| `test_output_isolation.py` | an output is judged on its own text, never on an earlier input on the same thread; the `guardrails/` package |
+
+On Windows two suites fail for platform reasons, not detection ones: `test_server_security.py` (creating a
+symlink needs a privilege) and `test_new_modules.py` (POSIX permission bits: the ledger dir reads 0o777).
 
 ## Detection benchmark
 
