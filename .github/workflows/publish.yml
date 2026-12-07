@@ -1,21 +1,31 @@
 name: Publish @ai-clyde/ai-guardrails to npm
 
+# Publishes automatically when the package changed (owner 2026-12-07: "make it publish if there is a
+# change"). On every push to main: compare the packed package with the latest version on npm
+# (scripts/release_check.py); only if a shipped file differs, run the gates and publish the next patch
+# version. Auth: npm trusted publishing (OIDC), no stored token; npmjs.com must list this repo and
+# workflow as the package's trusted publisher. A version bump alone, or files outside the package
+# (CI, docs/), does not trigger a release.
+
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: npm
     permissions:
       contents: read
-      id-token: write   # npm provenance (signed build attestation)
+      id-token: write   # trusted publishing + provenance (signed build attestation)
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
@@ -28,13 +38,24 @@ jobs:
           python-version: "3.13"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '20'
+          node-version: '24'   # npm 11: trusted publishing
           registry-url: 'https://registry.npmjs.org'
+      - name: Did the package change since the version on npm?
+        id: check
+        run: python scripts/release_check.py
       # Never publish a build that fails the Python suites or the detection gate.
-      - run: python tests/run_all.py
-      - run: python benchmarks/run_benchmark.py --seeds 3
-      - run: npm ci || npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - if: steps.check.outputs.changed == 'true'
+        run: python tests/run_all.py
+      - if: steps.check.outputs.changed == 'true'
+        run: python benchmarks/run_benchmark.py --seeds 3
+      - if: steps.check.outputs.changed == 'true'
+        run: npm ci || npm install --no-audit --no-fund
+      - if: steps.check.outputs.changed == 'true'
+        run: npm test
+      - name: Publish ${{ steps.check.outputs.version }}
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          npm version "${{ steps.check.outputs.version }}" --no-git-tag-version --allow-same-version
+          npm publish --access public --provenance
+      - if: steps.check.outputs.changed != 'true'
+        run: echo "Package unchanged since ${{ steps.check.outputs.latest }} on npm; nothing to publish."

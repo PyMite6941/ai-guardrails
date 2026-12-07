@@ -732,7 +732,7 @@ only move up.
 | `security.yml` | CodeQL (Python, JS, Actions; `security-extended`), Bandit SAST to code scanning + gate, TruffleHog secret scan of full history, dependency review on PRs |
 | `scorecard.yml` | OpenSSF Scorecard supply-chain checks |
 | `research.yml` | weekly: fuzz the detectors with new random seeds (opens a `detection-regression` issue on a miss), and an arXiv digest of new prompt-injection / jailbreak / guardrail-evasion papers as a `research` triage issue |
-| `publish.yml` | npm publish only after all suites and the benchmark pass, with signed provenance |
+| `publish.yml` | on every push to `main`: if any file shipped in the npm package changed since the latest version on npm (`scripts/release_check.py`), run all suites + the benchmark and publish the next patch version with signed provenance; npm trusted publishing (OIDC), no stored token |
 
 All third-party actions are pinned to full commit SHAs, default token
 permissions are read-only, and Dependabot keeps actions, npm, pip, Docker
