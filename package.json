@@ -8,7 +8,7 @@
     "test": "node test.js",
     "dev": "python3 guardrail_server.py",
     "start": "tmux/guardrail-tmux.sh start",
-    "publish": "npm publish --access public"
+    "release": "npm publish --access public"
   },
   "keywords": [
     "guardrails",
@@ -24,7 +24,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pymite6941/ai-guardrails.git"
+    "url": "git+https://github.com/pymite6941/ai-guardrails.git"
   },
   "author": "pymite6941",
   "files": [
