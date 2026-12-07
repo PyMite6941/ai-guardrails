@@ -1,4 +1,4 @@
-name: Publish @pymite6941/ai-guardrails to npm
+name: Publish @ai-clyde/ai-guardrails to npm
 
 on:
   push:

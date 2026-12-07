@@ -23,6 +23,11 @@
 - `guardrails/`: the rule-engine package (`GuardrailEngine` + rule functions) used by Clyde AI's
   `ai_guardrails_bridge`. Previously only in a local checkout; now in the repo (not in the npm package).
 
+### Packaging
+- The `publish` npm script is now `release`: npm runs a script named `publish` after every `npm publish`, so
+  publishing started a second upload that failed with 409 ("Cannot publish over previously staged version").
+  `repository.url` uses the `git+https://` form npm expects.
+
 ### Sync
 - This repo and Clyde AI's first-party `clyde_guard/` hold the same code (file names and import lines differ).
   Clyde's `tools/sync_ai_guardrails_repo.py diff|export|import` maps between them.
