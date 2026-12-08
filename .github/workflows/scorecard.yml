@@ -14,7 +14,9 @@ jobs:
   analysis:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    if: ${{ !github.event.repository.private }}   # Scorecard results are only published for public repos
     permissions:
+      contents: read
       security-events: write
       id-token: write
     steps:

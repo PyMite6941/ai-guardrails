@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write   # trusted publishing + provenance (signed build attestation)
+      id-token: write   # trusted publishing (npm can't attest provenance from a private repo)
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
@@ -56,6 +56,6 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         run: |
           npm version "${{ steps.check.outputs.version }}" --no-git-tag-version --allow-same-version
-          npm publish --access public --provenance
+          npm publish --access public   # trusted publishing adds provenance by itself when the repo is public
       - if: steps.check.outputs.changed != 'true'
         run: echo "Package unchanged since ${{ steps.check.outputs.latest }} on npm; nothing to publish."

@@ -18,6 +18,8 @@ concurrency:
 jobs:
   codeql:
     name: CodeQL (${{ matrix.language }})
+    # Code scanning needs a public repo (or GitHub Advanced Security). Runs again by itself if the repo goes public.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -61,9 +63,11 @@ jobs:
           python-version: "3.13"
       - run: pip install "bandit[sarif]==1.9.4"
       - name: Bandit report (all findings -> code scanning)
+        if: ${{ !github.event.repository.private }}
         run: bandit -r . -x ./tests,./benchmarks,./build,./dist,./harness -f sarif -o bandit.sarif --exit-zero
       - uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4
-        if: always()
+        if: ${{ !github.event.repository.private }}
+        continue-on-error: true   # a failed upload must never skip the gate below (it did until 2026-12-08)
         with:
           sarif_file: bandit.sarif
           category: bandit
