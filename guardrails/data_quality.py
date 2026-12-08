@@ -53,7 +53,7 @@ def _simhash(text: str, bits: int = 64) -> int:
         return 0
     v = [0] * bits
     for tok in tokens:
-        h = int(hashlib.md5(tok.encode("utf-8")).hexdigest(), 16)
+        h = int(hashlib.md5(tok.encode("utf-8"), usedforsecurity=False).hexdigest(), 16)
         for i in range(bits):
             if h & (1 << i):
                 v[i] += 1

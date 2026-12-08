@@ -28,7 +28,7 @@
   publishing started a second upload that failed with 409 ("Cannot publish over previously staged version").
   `repository.url` uses the `git+https://` form npm expects.
 - Automatic releases: every push to `main` that changes a file shipped in the package publishes the next
-  patch version (GitHub Actions, npm trusted publishing, provenance). Nothing changed, nothing published.
+  patch version (GitHub Actions, npm trusted publishing). Nothing changed, nothing published.
 
 ### Sync
 - This repo and Clyde AI's first-party `clyde_guard/` hold the same code (file names and import lines differ).
