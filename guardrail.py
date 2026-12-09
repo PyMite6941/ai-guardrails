@@ -803,7 +803,10 @@ class GuardrailEngine:
         entry = {
             "timestamp": ts, "session": self.session_id, "page": page_id,
             "check": check_name, "agent": agent, "reason": reason,
-            "output_preview": preview,
+            # Default: no message text on disk, only a fingerprint (the log would otherwise hold exactly the
+            # conversations a privacy promise covers). AI_GUARDRAILS_LOG_PREVIEW=1 restores the stripped preview.
+            "output_preview": preview if os.environ.get("AI_GUARDRAILS_LOG_PREVIEW") == "1" else
+            "sha256:" + hashlib.sha256(preview.encode("utf-8", "replace")).hexdigest()[:16] + f" ({len(preview)} chars)",
         }
         log_file = os.path.join(LOGS_DIR, f"guardrail_{ts[:10]}.jsonl")
         try:
