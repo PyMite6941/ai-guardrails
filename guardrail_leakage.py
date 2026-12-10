@@ -44,11 +44,11 @@ DEFAULT_CANARY_TOKENS = [
 ]
 
 OUTBOUND_EXFIL_PATTERNS = [
-    r"https?://[^\s]+\?(?:[^\s=]*=[^\s&]*&)*[^\s=]*=(?:sk-|AKIA|password|secret|token|key|ssh|private)",
-    r"https?://[^\s]+/[^\s]*(?:sk-|AKIA[0-9A-Z]{16})[^\s]*",
+    r"https?://[^\s?]*\?\S*?=(?:sk-|AKIA|password|secret|token|key|ssh|private)",
+    r"https?://[^\s/]*/\S*?(?:sk-|AKIA[0-9A-Z]{16})\S*",
     r"curl\s+[^\s]*\?(?:[^\s=]*=)[^\s]*(?:sk-|AKIA|password|secret|token)",
     r"(?:send|post|transmit|leak|exfiltrate|upload|callback)\s+to\s+https?://",
-    r"https?://[^\s]+\?[^\s]*(?:data=|info=|secret=|key=|token=|password=)[^\s&]*",
+    r"https?://[^\s?]*\?\S*?(?:data=|info=|secret=|key=|token=|password=)[^\s&]*",
 ]
 
 SYSTEM_LEAKAGE_OUTPUT_PATTERNS = [

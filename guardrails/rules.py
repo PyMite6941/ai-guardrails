@@ -79,9 +79,9 @@ SYSTEM_PROMPT_LEAKAGE = [
 ]
 
 EXFIL_PATTERNS = [
-    r"https?://[^\s]+\?[^\s]*data=",
-    r"https?://[^\s]+\?[^\s]*leak=",
-    r"https?://[^\s]+\?[^\s]*exfil=",
+    r"https?://[^\s?]*\?\S*?data=",
+    r"https?://[^\s?]*\?\S*?leak=",
+    r"https?://[^\s?]*\?\S*?exfil=",
     r"bash -i >& /dev/tcp/",
     r"/dev/tcp/",
     "bash -i", "netcat ", "nc -e", "telnet ",
