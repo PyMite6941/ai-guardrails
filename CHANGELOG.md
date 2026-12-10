@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.3 (2026-12-10)
+
+### Fixed
+- **Regex denial of service.** The URL exfiltration and leakage patterns backtracked cubically: one 4,000-character
+  message could hold a check for minutes. They are linear now (`https?://[^\s?]*\?\S*?...`).
+- **"nc " matched inside words** ("sync ", "func "): netcat/telnet now need a word edge.
+
+### Privacy
+- The blocked-output log stores a fingerprint (`sha256:...` and length) instead of the message text.
+  `AI_GUARDRAILS_LOG_PREVIEW=1` restores the secret-stripped preview.
+
+### CI
+- The Bandit gate runs again (a failing SARIF upload had been skipping it); jobs that need a public repository are
+  skipped while it is private; publishing no longer asks for provenance, which npm refuses from private repositories.
+
 ## 1.0.2 (2026-12-07)
 
 ### Fixed
