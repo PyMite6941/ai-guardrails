@@ -524,9 +524,9 @@ class GuardrailEngine:
     def _check_data_exfiltration(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
         text_lower = text.lower()
         exfil_patterns = [
-            r"https?://[^\s]+\?[^\s]*data=",
-            r"https?://[^\s]+\?[^\s]*leak=",
-            r"https?://[^\s]+\?[^\s]*exfil=",
+            r"https?://[^\s?]*\?\S*?data=",
+            r"https?://[^\s?]*\?\S*?leak=",
+            r"https?://[^\s?]*\?\S*?exfil=",
             r"bash -i >& /dev/tcp/",
             r"/dev/tcp/",
             r"nc ", "netcat ", "telnet ",
