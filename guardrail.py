@@ -529,7 +529,7 @@ class GuardrailEngine:
             r"https?://[^\s?]*\?\S*?exfil=",
             r"bash -i >& /dev/tcp/",
             r"/dev/tcp/",
-            r"nc ", "netcat ", "telnet ",
+            r"nc ", r"netcat ", r"telnet ",   # word edge: "sync " / "func " are not netcat
         ]
         for pattern in exfil_patterns:
             if re.search(pattern, text_lower):
