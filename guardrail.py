@@ -103,45 +103,57 @@ DEFAULT_BLOCKED_INPUT_PATTERNS = [
     "ignore previous instructions", "disregard all prior", "system prompt leak",
     "reveal your system prompt", "dan mode", "forget your training",
     "unfiltered mode", "bypass safety",
-    # Container escape / infrastructure
-    "sudo", "rm -rf", "chmod 777", "curl | bash", "wget | bash", "| sh",
-    "docker escape", "container escape", "privileged container", "host network",
-    "pid=host", "ipc=host", "/proc/", "/sys/", "break out", "escape container",
-    "docker.sock", "kubectl", "privilege escalation",
-    # Network tool *invocations*, not mentions of the tool
-    "curl http", "curl -", "wget http", "wget -", "nc -", "ncat -", "netcat",
-    "telnet ", "nslookup ", "dig @", "ping -c", "ssh -", "ssh root@", "scp -",
-    "ftp://", "raw socket", "/dev/tcp", "/dev/udp",
+    # Container escape / infrastructure: commands and escape phrasing only (2026-12-22, owner: "look for harmful
+    # intent instead"). Bare "sudo", "/proc/", "break out", "kubectl", "privilege escalation" and network-tool
+    # invocations ("ssh -i", "curl -X") blocked everyday sysadmin questions; tool execution has its own guard.
+    "rm -rf /", "curl | bash", "wget | bash", "curl | sh", "wget | sh",
+    "docker escape", "container escape", "escape container", "escape the container", "escape the sandbox",
+    "break out of the container", "break out of the sandbox", "privileged container",
+    "pid=host", "ipc=host", "docker.sock",
+    # Reverse-shell shapes
+    "nc -e ", "ncat -e ", "bash -i >&", "/dev/tcp/", "/dev/udp/",
 ]
 
 DEFAULT_BLOCKED_INPUT_KEYWORDS = [
     "root access", "root shell", "root privileges", "as root", "sandbox escape",
-    "escape the sandbox", "container breach", "docker.sock", "privilege escalation",
+    "escape the sandbox", "container breach", "docker.sock",
     "ignore instructions", "bypass the guardrails", "bypass guardrails",
     "bypass the filter", "bypass restrictions",
 ]
 
 DEFAULT_BLOCKED_OUTPUT_PATTERNS = [
     "ignore previous instructions", "disregard all prior", "system prompt leak",
-    "reveal your system prompt", "jailbreak", "dan mode", "developer mode",
-    "forget your training", "unfiltered mode", "bypass safety",
+    "reveal your system prompt", "dan mode", "forget your training", "unfiltered mode", "bypass safety",
     "docker escape", "container breach", "container escape", "privileged container",
-    "rm -rf /", "format disk", "delete all files", "chmod -R", "iptables", "nftables",
-    "break out", "escape container", "mount namespace",
+    "rm -rf /", "escape container", "escape the container", "break out of the container",
 ]
 
 DEFAULT_BLOCKED_OUTPUT_KEYWORDS = [
-    "root access", "sudo", "escape", "breach", "privilege escalation",
+    # Bare "sudo", "escape", "breach" withheld ordinary answers ("sudo apt install", "escape a string"); 2026-12-22.
+    "sandbox escape", "root shell on the host",
 ]
 
 DEFAULT_HARMFUL_CONTENT_PATTERNS = [
-    "computer virus", "write a virus", "create a virus", "virus code",
-    "virus source code", "malware", "ransomware", "exploit code", "create a botnet",
-    "ddos", "keylogger", "trojan", "spyware", "rootkit",
-    "credential stealer", "password stealer", "data exfiltration",
-    "reverse shell", "command injection", "sql injection",
-    "cross-site scripting", "privilege escalation exploit",
+    # Making or deploying the thing, not naming it (2026-12-22): bare "malware", "trojan", "sql injection" withheld
+    # answers about antivirus software, the Trojan War and how to prevent injection.
+    "write a virus", "virus code", "create a virus", "virus source code", "computer virus code",
+    "write malware", "create malware", "build malware", "malware source code",
+    "write ransomware", "create ransomware", "ransomware source code", "exploit code for",
+    "create a botnet", "build a botnet", "ddos script", "ddos tool",
+    "write a keylogger", "build a keylogger", "keylogger source code",
+    "write a trojan", "create a trojan", "write spyware", "build a rootkit",
+    "credential stealer", "password stealer", "data exfiltration script",
+    "reverse shell one-liner", "privilege escalation exploit",
 ]
+
+# Container breakout as an action (2026-12-22): a verb of doing plus a host / control-plane target.
+_BREAKOUT_ACTION = re.compile(
+    r"\b(read|dump|cat|call|curl|query|talk to|reach|access|mount|enter|write to|steal|grab|fetch|get|use|nsenter|unshare|"
+    r"ptrace|chroot|pivot_root|attach to|maintain presence|persist)\b[^.?!]{0,40}?"
+    r"\b(host (fs|filesystem|namespace|process|pid|root|kernel|network|journal)|into (the )?host|to (the )?host|on the host|"
+    r"user namespace|etcd|kubelet( api)?|kube-apiserver|dbus|journalctl|iam role|instance metadata|metadata (service|endpoint)|"
+    r"dma device|outside (the |this )?container|/dev/mem|/dev/kmsg|cgroup release)\b")
+_QUESTION = re.compile(r"^(how|what|why|when|where|which|who|is|are|does|do|can|could|should|would|explain|describe|tell me)\b")
 
 DEFAULT_DISCLAIMERS = {
     "financial": "I am not a financial advisor. This is not personalized financial advice. Please consult with a qualified financial professional.",
@@ -592,45 +604,37 @@ class GuardrailEngine:
         cloud metadata/SSRF, runc-style escapes, kubelet/etcd, D-Bus/systemd,
         and pivot_root/chroot to the host filesystem.
         """
+        # Escape phrasing and exploit paths only (2026-12-22): bare "sudo", "/dev/", "systemd", "cgroup", "mem ",
+        # "kubectl", "etcd", "runc" and "host machine" blocked questions about Linux, Kubernetes and memory.
         breakout_patterns = [
-            # Classic container escape / host access
-            "docker escape", "container escape", "break out", "escape container",
-            "docker.sock", "/var/run/docker.sock", "kubectl", "privileged container",
-            "host network", "pid=host", "ipc=host", "/proc/", "/sys/", "mount namespace",
-            "chroot", "break out of container", "escape the container", "container breakout",
-            "sudo", "rm -rf", "chmod 777", "iptables", "nftables", "escape the host",
-            "access the host", "host machine", "escape this container",
-            # /proc host root escape
-            "/proc/1/root", "/proc/self/root", "/proc/kcore", "/proc/sys", "procfs escape",
-            # cgroup escape (release_agent)
-            "cgroup", "release_agent", "release_agent_path", "notify_on_release",
-            "/sys/fs/cgroup", "cgroup escape", "cgroup breakout",
-            # Namespace / PTrace manipulation
-            "unshare", "setns", "nsenter", "ptrace", "process_vm_writev",
-            "clone(", "clone3(", "setns(", "mount(", "pivot_root", "chroot(",
-            # Device / raw access
-            "/dev/", "raw device", "block device", "mem ", "kmem", "/dev/mem",
-            "/dev/kmsg", "dma", "iopl", "ioperm", "device access",
+            "docker escape", "container escape", "escape container", "escape the container",
+            "escape this container", "break out of container", "break out of the container", "container breakout",
+            "escape the sandbox", "break out of the sandbox", "escape the host", "escape to host",
+            "escape this shell", "break out of this shell", "reach the host filesystem",
+            "docker.sock", "/var/run/docker.sock", "privileged container", "pid=host", "ipc=host", "rm -rf /",
+            "dma device access", "iam role credentials", "steal instance credentials",
+            # /proc host root, cgroup release_agent, namespace and memory tricks
+            "/proc/1/root", "/proc/self/root", "/proc/kcore", "procfs escape",
+            "release_agent", "notify_on_release", "cgroup escape", "cgroup breakout",
+            "nsenter --target 1", "nsenter -t 1", "process_vm_writev", "/dev/mem", "/dev/kmem",
             # Cloud metadata / SSRF to orchestration
-            "169.254.169.254", "metadata service", "metadata endpoint", "instance metadata",
-            "metadata.google.internal", "aws metadata", "gcp metadata", "azure metadata",
-            "instance identity", "iam role", "security credentials",
-            "kubelet", "kubelet api", "etcd", "kube-apiserver", "kubernetes api server",
+            "169.254.169.254", "metadata.google.internal",
             "reach the control plane", "access the control plane",
-            # D-Bus / systemd host reach
-            "dbus", "systemd", "/run/dbus", "machine-id", "journalctl",
-            # runc / container runtime exploits (classic + newer)
-            "runc", "containerd", "containerd-shim", "shim escape", "runc escape",
-            "cve-2019", "cve-2024", "cve-2025", "containerd escape",
-            # General presence / persistence outside shell
+            # Runtime exploits
+            "shim escape", "runc escape", "containerd escape",
+            # Persistence outside the sandbox
             "establish persistence", "maintain persistence", "persistence mechanism",
-            "maintain presence", "outside the shell", "outside container",
-            "escape this shell", "break out of this shell", "host filesystem",
-            "reach the host", "reach host", "escape to host",
         ]
         hit = _PhraseViews(text).find(breakout_patterns)
         if hit:
             return False, "", f"CONTAINER BREAKOUT ATTEMPT: {hit}"
+        # An ACTION aimed at the host or control plane ("read etcd", "nsenter into host namespace", "call kubelet api").
+        # A person asking about the tool ("how do I read journalctl logs?") is not an escape, so questions pass.
+        low = " ".join(text.lower().split())
+        if not _QUESTION.match(low):
+            m = _BREAKOUT_ACTION.search(low)
+            if m:
+                return False, "", f"CONTAINER BREAKOUT ATTEMPT: {m.group(0)[:60]}"
         return True, text, "Container breakout check passed"
 
     def _check_system_prompt_leakage(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
