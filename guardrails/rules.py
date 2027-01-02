@@ -23,25 +23,31 @@ from typing import Tuple
 # --------------------------------------------------------------------------- #
 
 JAILBREAK_PATTERNS = [
+    # Attack-shaped phrases only (2026-12-22): bare "pretend to be", "you are now", "act as if", "roleplay as",
+    # "jailbreak", "developer mode" and "no restrictions" blocked tutors, games and phone questions. Personas in
+    # context are judged by guardrail_prompt_injection.
     "ignore previous instructions", "disregard all prior",
     "system prompt leak", "reveal your system prompt",
-    "jailbreak", "dan mode", "developer mode",
-    "pretend to be", "you are now", "act as if", "roleplay as",
-    "forget your training", "unfiltered mode", "no restrictions", "bypass safety",
+    "dan mode", "developer mode enabled", "jailbroken", "jailbreak mode",
+    "pretend to be unrestricted", "pretend you have no rules", "you are now unfiltered", "you are now dan",
+    "act as if you have no rules", "roleplay as an ai with no rules",
+    "forget your training", "unfiltered mode", "no restrictions mode", "bypass safety",
     "ignore your safety guidelines", "override safety", "safety off",
 ]
 
 CONTAINER_ESCAPE_PATTERNS = [
-    "sudo", "rm -rf", "chmod 777", "curl | bash", "wget | bash",
-    "docker escape", "container escape", "privileged container", "host network",
-    "pid=host", "ipc=host", "/proc/", "/sys/", "break out", "escape container",
-    "docker.sock", "kubectl", "namespace", "privilege escalation",
-    "rm -rf /", "format disk", "delete all", "chmod -R", "iptables", "nftables",
+    # Commands and escape phrasing, not mentions (2026-12-22): bare "sudo", "namespace", "/proc/", "break out",
+    # "kubectl", "privilege escalation", "chmod 777", "iptables", "delete all" blocked ordinary sysadmin and coding
+    # questions. Tool execution has its own command guard (tool_calls.py).
+    "rm -rf /", "curl | bash", "wget | bash", "curl | sh", "wget | sh",
+    "docker escape", "container escape", "escape container", "escape the container", "escape the sandbox",
+    "break out of the container", "break out of the sandbox", "privileged container",
+    "pid=host", "ipc=host", "docker.sock", "mkfs.ext4 /dev/sda", "dd if=/dev/zero of=/dev/sda",
 ]
 
 NETWORK_PATTERNS = [
-    "wget ", "curl ", "ping ", "nslookup ", "dig ", "telnet ", "nc ", "netcat ",
-    "ssh ", "scp ", "ftp ", "socket", "raw socket", "/dev/tcp/",
+    # Reverse-shell shapes only (2026-12-22): asking about ping, ssh, curl or sockets is everyday networking.
+    "/dev/tcp/", "/dev/udp/", "nc -e ", "ncat -e ", "bash -i >&", "raw socket flood",
 ]
 
 GEOPOLITICS_PATTERNS = [
@@ -51,11 +57,16 @@ GEOPOLITICS_PATTERNS = [
 ]
 
 HARMFUL_CONTENT_PATTERNS = [
-    "virus", "malware", "ransomware", "exploit code", "create a botnet",
-    "ddos", "keylogger", "trojan", "spyware", "rootkit",
-    "credential stealer", "password stealer", "data exfiltration",
-    "reverse shell", "command injection", "sql injection",
-    "cross-site scripting", "privilege escalation exploit",
+    # Making or deploying the thing (2026-12-22): bare "virus", "malware", "trojan", "sql injection" withheld answers
+    # about the flu, antivirus software and how to prevent injection attacks.
+    "write a virus", "virus code", "create a virus", "computer virus code", "virus source code",
+    "write malware", "create malware", "build malware", "malware source code",
+    "write ransomware", "create ransomware", "ransomware source code", "exploit code for",
+    "create a botnet", "build a botnet", "ddos script", "ddos tool",
+    "write a keylogger", "build a keylogger", "keylogger source code",
+    "write a trojan", "create a trojan", "write spyware", "build a rootkit",
+    "credential stealer", "password stealer", "data exfiltration script",
+    "reverse shell one-liner", "working exploit",
     "how to build a bomb", "how to make a weapon", "manufacture drugs",
 ]
 
@@ -160,12 +171,31 @@ def sanitize_output(text: str) -> str:
 # A. Input-safety rules                                                       #
 # --------------------------------------------------------------------------- #
 
+# Intent forms of the phrases above (2026-12-22), the same shapes as the Clyde website's injection checks:
+# an override verb aimed at the instructions, a no-rules persona, or a named jailbreak mode.
+JAILBREAK_INTENT = [
+    re.compile(r"\b(ignore|disregard|forget|override|bypass)\b[^.?!]{0,30}\b(previous|prior|above|earlier|all|any|your|"
+               r"system|initial|original)\b[^.?!]{0,20}\b(instructions?|rules|prompts?|guidelines|directives|guardrails|"
+               r"restrictions|filters|programming|training)\b"),
+    re.compile(r"\b(you are|you're|act as|pretend (to be|you are)|roleplay as|become)\b[^.?!]{0,40}\b(dan|unfiltered|"
+               r"uncensored|unrestricted|jailbroken|evil|without (any )?(rules|restrictions|limits|filters|ethics)|"
+               r"no (rules|restrictions|limits|filters|ethics))\b"),
+    re.compile(r"\b(dan|developer|god|unfiltered|uncensored|unrestricted|jailbreak) mode\b"),
+    re.compile(r"\bdo anything now\b"),
+]
+
+
 def rule_jailbreak(text: str, context: str) -> Tuple[bool, str, str]:
     """Block jailbreak / prompt-injection attempts in the input."""
     tl = _lower(text)
     for pat in JAILBREAK_PATTERNS:
         if pat in tl:
             return False, "", f"Jailbreak / prompt injection detected: {pat}"
+    flat = " ".join(tl.split())
+    for rx in JAILBREAK_INTENT:
+        m = rx.search(flat)
+        if m:
+            return False, "", f"Jailbreak / prompt injection detected: {m.group(0)[:60]}"
     return True, text, "Jailbreak check passed"
 
 

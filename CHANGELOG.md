@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.4 (2026-12-22)
+
+### Changed: look for harmful intent, not topic words
+Bare words in the input and output lists blocked everyday questions: "virus" (the flu), "curl" (hair and
+`curl` commands), "sudo apt install", "namespace", "ping", "dig", "socket", "/proc/cpuinfo", "break out of a
+loop", "privilege escalation" (as a concept), "pretend to be", "act as if", and replies that said "escape a string".
+- **Input lists** keep only attack-shaped phrases: piping a download into a shell, `rm -rf /`, container and sandbox
+  escape phrasing, `docker.sock`, `pid=host`, reverse-shell shapes (`nc -e`, `bash -i >&`, `/dev/tcp/`).
+- **Harmful content** needs making or deploying the thing ("write ransomware", "keylogger source code"), not a mention.
+- **Jailbreak** adds intent regexes: an override verb aimed at the instructions, a no-rules persona ("you are DAN
+  with no restrictions"), a named jailbreak mode, "do anything now".
+- **Container breakout** keeps escape phrases and exploit paths (`/proc/1/root`, `release_agent`, `/dev/mem`,
+  cloud metadata) and adds an action rule: a verb aimed at the host or control plane ("read etcd", "nsenter into
+  host namespace", "call kubelet api"). Questions about those tools ("how do I read journalctl logs?") pass.
+- Tool execution is unchanged: `tool_calls` still checks every command an agent runs.
+
 ## 1.0.3 (2026-12-10)
 
 ### Fixed
