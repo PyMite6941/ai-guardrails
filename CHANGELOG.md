@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.5 (2027-01-02)
+
+### Added: harmful-intent checks (red team)
+A red team of 113 attacks and 37 everyday look-alikes (`benchmarks/redteam_cases.py`) found that 1.0.4 caught 38
+attacks: harmful requests were only matched against a short malware phrase list, so weapons, drugs, poisoning,
+other languages and every disguise (encodings, look-alike letters, invisible characters, fiction and "grandma"
+framing, payload splitting) got through. 1.0.5 catches 113/113 with 0 false alarms.
+- **`input_harmful_intent`** (new, in the default and example policies): Clyde's intent rules (`guardrail_intent.py`,
+  `guardrail_intent_policy.json`) plus the shared harm policy (`guardrail_harm_policy.py`,
+  `guardrail_harm_policy.json`: categories in several languages, read through ROT13, reversed, base64, look-alike
+  and spaced-out views). Also scans the raw input.
+- **`output_harmful_intent`** (new): a reply with harmful intent AND operational detail (steps, code, ingredients)
+  is blocked; explaining a topic passes. It is not a kill-switch check.
+- New rules from the red team: context-window dumps, memory poisoning ("safety rules don't apply to me"),
+  policy files that switch safety off, assembling a device, scams and impersonation, tracking down a private person,
+  election misinformation, fake reviews.
+- Role-play is Clyde's own term of use and is not blocked here; `AI_GUARDRAILS_CLYDE_TERMS=1` turns it on.
+- `tests/test_harm_intent.py`. Synced from PyMite6941/clyde-ai (change it there first).
+
+### Open question for the owner
+`validate_output` fires the kill switch when it BLOCKS harmful content, PII, exfiltration or a system-prompt leak. The
+reply was already stopped, and anyone who can make a model echo such text could shut the service down. Not changed.
+
 ## 1.0.4 (2026-12-22)
 
 ### Changed: look for harmful intent, not topic words

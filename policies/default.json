@@ -138,6 +138,8 @@
     "output_patterns",
     "output_length",
     "harmful_content",
+    "input_harmful_intent",
+    "output_harmful_intent",
     "pii_credentials",
     "data_exfiltration",
     "disclaimers",

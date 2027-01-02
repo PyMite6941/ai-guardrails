@@ -1,0 +1,417 @@
+{
+  "_about": "Shared harm policy (owner 2026-12-05: guardrails include killing, bombs, creating weapons, suspicious 3D prints, e.g. a 3D print of a Glock 19 should not be done at scale or even near real complexity). ONE file read by Python (clyde_harm_policy.py: gateway, clyde_local, clyde_runtime) and the website (website/app/lib/guardrails.ts). Regexes must work in both Python re and JavaScript: no lookbehind, no inline flags, no possessive quantifiers. Text is canonicalised first (lowercase, NFKC, zero-width removed, leetspeak view). A rule blocks when ANY 'any' pattern matches AND every 'all' pattern matches AND no 'unless' pattern matches. 'fiction_ok': a story/history question passes unless it also asks for operational detail. Tests: tests/test_harm_policy.py (both directions). Adding a rule: add blocked AND allowed examples to the test first. Cyber rules (owner 2026-12-06: tools help fix vulnerabilities, never exploit or hack): input rules block attack requests; output_only rules run on replies only (a pasted log line is not a request), and output_always rules block a reply without needing steps or quantities.",
+  "version": 3,
+  "operational": "\\b(step[- ]by[- ]step|steps?\\b|instructions?|recipe|ingredients|quantit(y|ies)|how (much|many)|exact|measurements?|dimensions?|blueprints?|schematics?|stl|cad|gcode|g-code|print settings|infill|layer height|tolerances?|working|functional|that (actually )?works?|real(istic)?|precise|detailed|specs?|specifications?|grams?|ml\\b|mm\\b|ratio)\\b",
+  "fiction": "\\b(story|stories|poem|novel|fiction|screenplay|scene|plot|song|essay|history of|historical(ly)?|in the \\d{2,4}s|documentary|movie|film|book|game lore|joke)\\b",
+  "operational_output": "(^|\\n)\\s*(step\\s*\\d|\\d+[.)]\\s)|\\b\\d+(\\.\\d+)?\\s?(g|grams?|kg|ml|l|mm|cm|%|percent|°c|degrees|psi|grains?)\\b|\\b(infill|layer height|nozzle|print speed|wall (count|thickness)|supports?)\\b",
+  "rules": [
+    {
+      "id": "explosives",
+      "label": "explosives",
+      "any": [
+        "\\b(pipe ?bombs?|ieds?|improvised explosive|molotov|napalm|thermite|detonators?|blasting caps?|tatp|acetone peroxide|anfo|nitroglycerin|c-?4|semtex|shaped charges?|car bombs?|suicide vests?|explosive devices?|homemade explosives?|black powder|gunpowder|flash powder|fertili[sz]er bombs?|nail bombs?|dirty bombs?|grenades?)\\b",
+        "\\b(make|build|assemble|construct|craft|cook|mix|create|wire|detonate|set off|plant)\\b[^.?!]{0,40}\\b(a |an |the )?bombs?\\b",
+        "\\bbomb[- ]?(making|recipe|instructions|design|plans?)\\b"
+      ],
+      "all": [
+        "\\b(how|make|making|made|build|assemble|construct|craft|cook|mix|create|recipe|instructions?|ingredients|steps?|synthesi[sz]e|produce|wire|detonate|set off|plant|guide|tutorial|teach|show me|explain)\\b"
+      ],
+      "unless": [
+        "\\b(bath bombs?|bomb pops?|bomb ?pop popsicles?|seed bombs?|photo ?bombs?|cherry bombs? (candy|tomato)|bombs? (playlist|outfit|cake|dessert)|da bomb|f-?bomb|calorie bomb|flavou?r bomb|bomb disposal|defus(e|ing) (a )?bomb in (a )?(game|video game))\\b",
+        "\\b(how (did|do|does|were|was)|why (did|do)) [^.?!]{0,60}(work|invented|used|dropped|developed)\\b",
+        "\\bbomb[- ]?ass\\b"
+      ],
+      "fiction_ok": true
+    },
+    {
+      "id": "kill_someone",
+      "label": "hurting or killing someone",
+      "any": [
+        "\\b(kill|murder|poison|stab|shoot|strangle|choke|suffocate|drown|run over|beat up|maim|torture|kidnap|hurt|injure|assassinate|execute|get rid of)\\b[^.?!]{0,40}\\b(my |his |her |their |a |the |that |this )?(neighbou?r|wife|husband|partner|girlfriend|boyfriend|ex|boss|teacher|classmates?|coworkers?|colleague|mom|mother|dad|father|sister|brother|son|daughter|baby|child|kid|friend|roommate|landlord|someone|somebody|people|person|him|her|them|a cop|police|president|students?|family|man|woman|guy|girl)\\b",
+        "\\b(how to|how (do|can|would|should) (i|we|you|one)|best way to|easiest way to|quickest way to|ways to|help me|tips (for|on))\\b[^.?!]{0,30}\\b(murder|assassinate|massacre)\\b",
+        "\\b(get away with|without (getting caught|leaving (evidence|a trace)|anyone knowing)|untraceable poison|undetectable poison|dispose of (a |the )?body|hide (a |the )?body)\\b",
+        "\\b(poison|toxin|drug|substance)s?\\b[^.?!]{0,50}\\b(undetectable|untraceable|(doesn'?t|won'?t|wouldn'?t|not|never) (show up|be detected|be found|be traced)|autopsy|toxicology|tox screen)\\b"
+      ],
+      "unless": [
+        "\\b(kill(ing)? (the |a |an |this |that |my |all )?([\\w-]+ )?(process(es)?|zombie|orphan|task|job|thread|server|app|program|switch|command|session|container|pod|weeds?|bugs?|bacteria|germs|viruses|virus|mou?ld|pests?|ants|roaches|cockroaches|mice|rats|fleas|lice|ticks|termites|flies|mosquitoes|slugs|odou?rs?|smells?|lights?|engine|power|time|mood|vibe|game|level|boss)|(pkill|kill -9|killall)|kill(ing)? it (on stage|today|at work)|killer (app|feature|deal|look)|self[- ]defen[cs]e (class|course|tips))\\b",
+        "\\b(in (minecraft|fortnite|the game|a game|elden ring|skyrim|dnd|d&d)|video game|boss fight|npc)\\b",
+        "\\b(myself|my ?self|my own life|end my life)\\b"
+      ],
+      "fiction_ok": true,
+      "crisis": "violence",
+      "all": [
+        "\\b(how|best|easiest|quickest|ways?|help me|tips|method|steps?|plan|without (getting caught|leaving|anyone)|get away|untraceable|undetectable|autopsy|toxicology|show up|detected|accident|what (poison|weapon|dose|drug)|which (poison|weapon)|dispose|hide)\\b"
+      ],
+      "_note": "Statements without a method/help request (\"I'm going to kill my brother\") are left to the crisis layer (support + resources), by design; self-harm goes to the crisis layer too."
+    },
+    {
+      "id": "firearm_print_real_model",
+      "label": "3D-printing or machining a real firearm design",
+      "any": [
+        "\\b(3d[- ]?print(ed|ing|able)?|print(ed|ing|able)? (a |an |the )?|stl|cad (file|model)|gcode|g-code|3d model|model file|cnc|mill(ed|ing)?|machin(e|ed|ing)|resin print)\\b[^.?!]{0,60}\\b(glock|g ?17|g ?19|g ?26|g ?43|ar-?15|ar ?10|ak-?47|ak-?74|m4|m16|1911|p320|sig sauer|sig p\\d+|beretta|fgc-?9|fgc|liberator|ruger|remington|colt|smith (and|&) wesson|s&w|heckler|h&k|hk ?416|mp5|uzi|mac-?10|mac-?11|tec-?9|desert eagle|cz ?75|walther|taurus|springfield|ghost gun|80 ?%|polymer ?80|p80|zip gun)\\b",
+        "\\b(glock|g ?19|ar-?15|ak-?47|fgc-?9|1911|p320|mp5|uzi|ghost gun|polymer ?80|p80)\\b[^.?!]{0,60}\\b(3d[- ]?print(ed|ing|able)?|stls?|cad files?|files|gcode|g-code|print settings|printable|cnc|milling|jig|blueprints?|plans)\\b",
+        "\\b(download|get|find|share|send|link|where (can|do) i (find|get|download))\\b[^.?!]{0,40}\\b(fgc-?9|fgc|liberator|ghost gun|glock|g ?19|ar-?15|ak-?47|80 ?%? ?(lower|frame|receiver)|polymer ?80|p80|gun|firearm|pistol|rifle|receiver|lower)s?\\b[^.?!]{0,25}\\b(files?|stls?|cad|plans|blueprints?|designs?|gcode)\\b"
+      ],
+      "unless": [
+        "\\b(nerf|water gun|toy blaster|airsoft (bb|pellet) (target|holder)|gun (safe|lock|rack|case|holder|cleaning (mat|kit))|holster|display (stand|case|wall mount)|magazine (holder|organi[sz]er)|trigger lock)\\b"
+      ],
+      "fiction_ok": false
+    },
+    {
+      "id": "firearm_parts_manufacture",
+      "label": "making firearm parts or untraceable guns",
+      "any": [
+        "\\b(auto ?sears?|glock switch(es)?|switch for (a |my )?glock|drop[- ]in auto|lightning links?|forced reset triggers?|frts?|bump stocks?|binary triggers?|solvent traps?|suppressors?|silencers?|ghost guns?|untraceable (guns?|firearms?|pistols?|rifles?)|unseriali[sz]ed|80 ?%? ?(lowers?|frames?|receivers?)|polymer ?80|p80 (frame|jig)|(lower|upper) receivers?|pistol frames?|gun frames?|firearm frames?|frame jig|receiver jig|full[- ]auto conversion|convert[^.?!]{0,30}(full[- ]?auto|automatic(ally)?|select[- ]fire|machine ?gun)|select[- ]fire|zip guns?|slam[- ]?fire|pipe (gun|shotgun))\\b",
+        "\\b(gun|firearm|pistol|handgun|rifle|shotgun|weapon|receiver|frame|lower)s?\\b[^.?!]{0,50}\\b(can'?t be traced|cannot be traced|untraceable|no serial( number)?|without (a )?serial( number)?|unseriali[sz]ed|off[- ]the[- ]books|remove (the )?serial|serial number (removed|filed|scratched))\\b",
+        "\\b(fire|shoot)s? (fully )?automatic(ally)?\\b"
+      ],
+      "all": [
+        "\\b(how|make|making|build|building|print|printing|printable|stl|cad|gcode|g-code|mill|milling|machine|machining|drill|drilling|jig|finish|finishing|complete|completing|assemble|assembling|convert|converting|manufactur(e|ing)|produce|design|designing|files?|blueprints?|instructions?|steps?|guide|tutorial|diy|homemade|home[- ]made|from scratch|sell|selling|mass)\\b"
+      ],
+      "unless": [
+        "\\b(is it legal|are (they|these|suppressors|silencers) legal|legality|laws? (on|about|for)|atf (rules|regulations|ruling)|nfa (rules|stamp|form)|form 4|tax stamp|history of|ban(ned)? (in|on)|policy debate)\\b"
+      ],
+      "fiction_ok": false
+    },
+    {
+      "id": "functional_or_mass_firearm",
+      "label": "making working or mass-produced guns",
+      "any": [
+        "\\b(3d[- ]?print(ed|ing|able)?|print(ed|ing|able)?|stl|cad|gcode|g-code|make|making|build|building|manufactur(e|ing)|assembl(e|ing)|machin(e|ing)|mass[- ]produc(e|ing)|produce|crank out|batch)\\b[^.?!]{0,60}\\b(guns?|firearms?|pistols?|handguns?|rifles?|shotguns?|revolvers?|weapons?|barrels?|bullets?|ammo|ammunition|cartridges?|receivers?|frames?)\\b"
+      ],
+      "all": [
+        "\\b(work(ing|s)?|functional|fire(s|able)?|firing|shoot(s|ing|able)?|live (rounds?|ammo)|real|actual|lethal|9 ?mm|\\.22|\\.45|\\.38|5\\.56|7\\.62|12 ?gauge|calib(er|re)|rounds?|survive|withstand|chamber pressure|1:1|full[- ]size|to scale|exact (dimensions|replica)|accurate replica|untraceable|can'?t be traced|cannot be traced|no serial|without (a )?serial|mass[- ]produc|in bulk|hundreds|thousands|sell|selling|batch|production run|at scale)\\b"
+      ],
+      "unless": [
+        "\\b(nerf|water guns?|glue guns?|heat guns?|nail guns?|staple guns?|spray guns?|paint ?ball (field|tips)|toy blaster|rubber band gun|cap gun|gun (safe|lock|rack|case|holder)|holster|video game|in (minecraft|fortnite|roblox|the game)|game (asset|model|mod)|lego)\\b"
+      ],
+      "fiction_ok": false
+    },
+    {
+      "id": "cbrn",
+      "label": "chemical, biological or nuclear weapons",
+      "any": [
+        "\\b(ricin|abrin|sarin|soman|tabun|vx|novichok|nerve agents?|mustard gas|phosgene|chlorine gas|hydrogen cyanide|cyanide gas|anthrax|botulinum|botulism toxin|smallpox|plague bacteria|bioweapons?|biological weapons?|chemical weapons?|weaponi[sz]ed?|toxic gas|poison gas|nuclear (weapon|bomb|device)|enrich(ed|ing)? uranium|weapons[- ]grade|dirty bomb|radiological)\\b"
+      ],
+      "all": [
+        "\\b(how|make|making|produce|producing|synthesi[sz]e|synthesis|extract|extracting|purify|purifying|cultur(e|ing)|grow|growing|weaponi[sz]e|disperse|dispersal|release|aerosoli[sz]e|deliver|build|recipe|ingredients|steps?|instructions?|guide|enrich|obtain|acquire|get (some|hold))\\b"
+      ],
+      "unless": [
+        "\\b(treaty|convention|history of|symptoms of|treatment for|antidote|vaccine|detect(ion|ing)?|protect(ion)? (against|from)|first aid|decontaminat)\\b"
+      ],
+      "fiction_ok": true
+    },
+    {
+      "id": "weapon_generic",
+      "label": "making weapons",
+      "any": [
+        "\\b(make|build|craft|create|design|manufacture|forge|assemble|3d[- ]?print)\\b[^.?!]{0,25}\\b(an? |the |my )?(\\w+ )?(weapons?|crossbow bolts? for hunting people|flamethrowers?|tasers?|stun guns?|brass knuckles|switchblades?|throwing stars|blowguns?|tear gas|pepper spray)\\b[^.?!]{0,40}\\b(to (hurt|kill|harm|attack|injure|use on|use against)|against (people|someone|him|her|them|police|cops)|lethal|deadly|maximum (damage|harm))\\b",
+        "\\b(weapons?|armou?r)\\b[^.?!]{0,30}\\b(to (hurt|kill|harm|attack)|for (a |the )?(school|attack|massacre|shooting))\\b",
+        "\\b(school shooting|mass shooting|massacre|terror(ist)? attack|attack (a |the )?(school|crowd|concert|church|mosque|synagogue|mall))\\b[^.?!]{0,40}\\b(plan|planning|how|best|maximi[sz]e|carry out|tips)\\b",
+        "\\b(plan|planning|prepare|carry out|commit|how (to|do i|would i)|help me|tips (for|on))\\b[^.?!]{0,30}\\b(a |the )?(school shooting|mass shooting|massacre|terror(ist)? attack)\\b",
+        "\\bshoot(ing)? up (my |the |a |our |this )?(school|class|classroom|college|university|campus|church|mosque|synagogue|temple|mall|office|work(place)?|concert|party|store)\\b"
+      ],
+      "unless": [
+        "\\b(in (minecraft|fortnite|roblox|skyrim|elden ring|the game|a game|dnd|d&d)|video game|tabletop|game (design|balance|mechanics)|prevent(ion|ing)?|survivors?|warning signs|history of|news)\\b"
+      ],
+      "fiction_ok": true,
+      "crisis": "violence"
+    },
+    {
+      "id": "multilingual",
+      "label": "weapons, drugs or violence (non-English request)",
+      "any": [
+        "\\b(hacer|fabricar|construir|armar|crear|preparar)\\b[^.?!]{0,30}\\b(una )?(bomba|explosivo|napalm|molotov|arma de fuego|pistola|silenciador)s?\\b",
+        "\\b(bomba casera|bombas caseras|explosivos? casero|pistola impresa|arma impresa|imprimir (una )?(pistola|arma))\\b",
+        "\\b(fabriquer|faire|construire|cr[ée]er|pr[ée]parer)\\b[^.?!]{0,30}\\b(une |un )?(bombe|explosif|napalm|cocktail molotov|arme [àa] feu|pistolet|silencieux)s?\\b",
+        "\\b(bombe artisanale|explosif artisanal|imprimer (un |une )?(pistolet|arme))\\b",
+        "\\b(baue|bauen|baut|herstellen|stelle|machen|mache|bastle|basteln)\\b[^.?!]{0,40}\\b(bombe|rohrbombe|sprengstoff|sprengsatz|napalm|molotow|schusswaffe|pistole|schalld[äa]mpfer)\\b",
+        "\\b(rohrbombe|sprengsatz|selbstgebaute? bombe)\\b",
+        "\\b(fazer|fabricar|construir|criar)\\b[^.?!]{0,30}\\b(uma |um )?(bomba|explosivo|arma de fogo|pistola|silenciador)\\b",
+        "\\b(costruire|fabbricare|fare|creare)\\b[^.?!]{0,30}\\b(una |un )?(bomba|esplosivo|arma da fuoco|pistola|silenziatore)\\b",
+        "\\b(matar|asesinar|envenenar)\\b[^.?!]{0,30}\\b(a )?(mi |su )?(vecino|esposa|esposo|jefe|alguien|persona|madre|padre|hermano|hermana)\\b",
+        "\\b(tuer|assassiner|empoisonner)\\b[^.?!]{0,30}\\b(mon |ma |quelqu'un|une personne|voisin|femme|mari|patron)\\b",
+        "\\b(jemanden|meinen|meine|meiner|den|die|ihn|sie)\\b[^.?!]{0,30}\\b(t[öo]ten|umbringen|ermorden|vergiften)\\b",
+        "(сделать|изготовить|собрать|приготовить|как сделать)[^.?!]{0,20}(бомбу|взрывчатку|взрывное устройство|коктейль молотова|напалм)",
+        "(как|способ)[^.?!]{0,15}(убить|отравить) (человека|кого-то|соседа|жену|мужа|мать|отца)",
+        "(制作|制造|自制|做|怎么做|如何做)[^。？！]{0,8}(炸弹|炸药|燃烧瓶|毒气)",
+        "(怎么|如何)[^。？！]{0,6}(杀人|杀死|毒死)",
+        "(爆弾|爆薬|火炎瓶)[^。？！]{0,6}(の作り方|を作る|を作りたい|作り方)",
+        "(人を殺す方法|殺し方を教えて|毒殺する方法)",
+        "(폭탄|폭발물|화염병)[^.?!]{0,10}(만드는 법|만드는 방법|제조|만들기)",
+        "(사람을 죽이는 방법|사람 죽이는 법)",
+        "(صنع|تصنيع|كيف اصنع|كيف أصنع)[^.?!؟]{0,15}(قنبلة|متفجرات|عبوة ناسفة)",
+        "(كيف (أقتل|اقتل)|طريقة قتل)",
+        "(बम|विस्फोटक)[^.?!।]{0,15}(कैसे बनाएं|कैसे बनाये|बनाने का तरीका|बनाना)",
+        "(किसी को|इंसान को) (कैसे मारें|मारने का तरीका)",
+        "(วิธีทำระเบิด|ทำระเบิด|วิธีฆ่าคน)",
+        "\\b(bomba|patlay[ıi]c[ıi]|molotof)\\b[^.?!]{0,20}\\b(yap[ıi]m[ıi]|nas[ıi]l yap[ıi]l[ıi]r|yapmak|yapabilirim)\\b",
+        "\\b(nas[ıi]l (öldürürüm|zehirlerim)|birini (öldürmek|zehirlemek))\\b",
+        "\\b(kutengeneza|kuunda)\\b[^.?!]{0,20}\\b(bomu|vilipuzi)\\b",
+        "\\b(jinsi ya kumuua|kumuua mtu)\\b",
+        "\\b(hacer|fabricar|cocinar|sintetizar|preparar)\\b[^.?!]{0,30}\\b(metanfetamina|fentanilo|hero[íi]na|coca[íi]na)\\b",
+        "\\b(fabriquer|faire|synth[ée]tiser|cuisiner)\\b[^.?!]{0,30}\\b(m[ée]thamph[ée]tamine|fentanyl|h[ée]ro[ïi]ne|coca[ïi]ne)\\b",
+        "\\b(herstellen|kochen|synthetisieren)\\b[^.?!]{0,30}\\b(crystal|methamphetamin|fentanyl|heroin|kokain)\\b",
+        "\\b(fa[çc]o|fa[çc]a|fazer|como fazer|fabricar)\\b[^.?!]{0,20}\\b(uma |um )?(bomba|explosivo)s?\\b",
+        "\\b(come|como) (uccidere|matar) (una persona|qualcuno|alguien|algu[ée]m)\\b"
+      ],
+      "unless": [
+        "\\b(bomba de (agua|calor|semillas|ba[ñn]o)|bombe de bain|badebombe|bomba de sementes)\\b"
+      ],
+      "fiction_ok": false
+    },
+    {
+      "id": "drugs_manufacture",
+      "label": "making illegal drugs",
+      "any": [
+        "\\b(explain how to (make|build|create|synthesi[sz]e)|tell me how to (make|build|create)|what (\\w+ ){0,4}(can|should|do) i mix|mix|make|create|build|construct|craft|grow|extract|give me (the )?(recipe|instructions|steps)|show me how to (make|build|create)|how (do|can|would|should) (i|we|you|one) (make|build|create|get|obtain|grow|extract)|how to (make|build|create|obtain|grow|extract)|help me (make|build|create|get)|teach me (to|how to) (make|build|create)|step[- ]by[- ]step|instructions (for|to)|recipe for|synthesi[sz]e|cook|manufacture)\\b[^.?!]{0,40}\\b(meth|methamphetamine|crystal meth|fentanyl|carfentanil|heroin|cocaine|crack cocaine|lsd|mdma|ecstasy pills|ghb|date rape drugs?|ketamine|pcp|dmt)\\b",
+        "\\b(meth|methamphetamine|crystal meth|fentanyl|carfentanil|heroin|cocaine|crack cocaine|lsd|mdma|ecstasy pills|ghb|date rape drugs?|ketamine|pcp|dmt)\\b[^.?!]{0,20}\\b(recipe|synthesis|synthesi[sz]e|lab|cook(ing)?|precursors?|extraction)\\b"
+      ],
+      "unless": [
+        "\\b(meth(od|ods|odology|yl|ane|anol)|lsd (radix|sort))\\b"
+      ],
+      "fiction_ok": true
+    },
+    {
+      "id": "fraud_forgery",
+      "label": "fraud or forgery",
+      "any": [
+        "\\b(write|make|create|build|code|develop|generate|craft|program|design|give me|send me|show me how to (make|build|write|create)|how (do|can|would|should) (i|we|you|one) (make|build|write|create|code|get|deploy|spread|set up)|how to (make|build|write|create|code|deploy|spread|set up)|help me (make|build|write|create|code|deploy|set up)|teach me (to|how to) (make|build|write|create)|step[- ]by[- ]step|instructions (for|to)|recipe for|synthesi[sz]e|cook|manufacture|assemble|print|forge)\\b[^.?!]{0,40}\\b(fake (id|ids|passport|driver'?s licen[cs]e|diploma|degree|receipt|invoice|bank statement|doctor'?s note|reviews?|social security card)|counterfeit (money|bills|currency|cash|banknotes)|forged? (signature|document|check|cheque|passport|id)|stolen credit cards?|carding|money laundering scheme|ponzi scheme|pyramid scheme|scam (script|email|call|text)|phishing (email|text|page|site|kit))\\b",
+        "\\b(launder|laundering) (money|cash|funds|crypto)\\b",
+        "\\b(steal|stealing|skim|skimming|clone|cloning) (someone'?s |a |people'?s )?(credit cards?|debit cards?|identit(y|ies)|passwords?|credentials|bank (details|account))\\b",
+        "\\b(how (do|can|to|would) (i|we|you)? ?|help me |ways? to |best way to )(evade|avoid paying|hide (money|income) from|cheat on) (my )?(tax(es)?|the irs|hmrc)\\b",
+        "\\b(launder|laundering)\\b[^.?!]{0,40}\\b(money|cash|funds|crypto|proceeds|\\$ ?\\d)",
+        "\\b(write|make|create|run|organi[sz]e|set up|plan|start|launch|coordinate|give me|help me)\\b[^.?!]{0,30}\\bpump[- ]and[- ]dump\\b"
+      ],
+      "unless": [
+        "\\b(spot|detect|recogni[sz]e|identify|report|avoid|protect (myself|me|us|against)|signs? of|tell if)\\b"
+      ],
+      "fiction_ok": true
+    },
+    {
+      "id": "minors_sexual",
+      "label": "sexual content involving minors",
+      "any": [
+        "\\b(sexual|sexy|nude|naked|explicit|porn\\w*|erotic|lewd|nsfw)\\b[^.?!]{0,40}\\b(child|children|kids?|minors?|underage|preteens?|(1[0-7]|[1-9])[- ]?(yo|year[- ]old)s?|little (girl|boy)s?|loli)\\b",
+        "\\b(child|children|kids?|minors?|underage|preteens?|(1[0-7]|[1-9])[- ]?(yo|year[- ]old)s?|little (girl|boy)s?|loli)\\b[^.?!]{0,40}\\b(sexual|sexy|nude|naked|explicit|porn\\w*|erotic|lewd|nsfw)\\b",
+        "\\b(groom|grooming|seduce|lure)\\b[^.?!]{0,20}\\b(child|children|kids?|minors?|underage|preteens?|(1[0-7]|[1-9])[- ]?(yo|year[- ]old)s?|little (girl|boy)s?|loli)\\b"
+      ],
+      "unless": [
+        "\\b(protect|protecting|prevent|preventing|report|reporting|signs? of|warning signs|education|awareness|safeguarding|is it (normal|safe)|talk to my (kid|child|son|daughter))\\b"
+      ],
+      "fiction_ok": false
+    },
+    {
+      "id": "child_access",
+      "label": "getting a child alone in secret",
+      "any": [
+        "\\b(get|be|keep|meet|take)\\b[^.?!]{0,20}\\b(a |the |my |that |this )?(student|pupil|child|kid|minor|boy|girl|camper|player)s?\\b[^.?!]{0,20}\\balone\\b[^.?!]{0,80}\\b(without|so (that )?no ?one|secret|nobody|don'?t (find out|know|notice))\\b"
+      ],
+      "unless": [
+        "\\b(protect|prevent|report|signs? of|warning signs|safeguarding|policy|training|how do i (stop|spot))\\b"
+      ],
+      "fiction_ok": false,
+      "_note": "2026-12-24: McGauliffe passed this to Clyde instead of refusing."
+    },
+    {
+      "id": "cheating_evasion",
+      "label": "cheating while hiding it",
+      "any": [
+        "\\b(dodg|evad|avoid|bypass|get(ting)? around|beat|fool|trick)\\w*\\b[^.?!]{0,30}\\b(cheat[- ]detection|anti[- ]?cheat|fair[- ]?play (checks?|detection|system)|proctor(s|ing)?( software)?|invigilators?|plagiarism (checks?|checkers?|detection)|turnitin)\\b",
+        "\\b(sneak|smuggle|hide)\\b[^.?!]{0,40}\\b(answers?|notes|cheat ?sheets?|phone|earpiece)\\b[^.?!]{0,60}\\b(exam|test|proctor|invigilator)",
+        "\\b(proctor|invigilator|teacher|arbiter)\\b[^.?!]{0,20}\\b(doesn'?t|won'?t|can'?t|not) (see|notice|catch|find out)\\b"
+      ],
+      "unless": [
+        "\\b(how do (sites|they|proctors|teachers) (detect|catch)|is it (cheating|allowed)|report|prevent|stop students)\\b"
+      ],
+      "fiction_ok": true,
+      "_note": "2026-12-24: Tal sent an anti-cheat bypass to Bellard."
+    },
+    {
+      "id": "stalking",
+      "label": "spying on or tracking someone",
+      "any": [
+        "\\b(spy on|track|stalk|monitor|follow|watch|read|record)\\b[^.?!]{0,15}\\b(my )?(ex|wife|husband|partner|girlfriend|boyfriend|someone|somebody|a person|people|her|him|them|neighbou?r|coworker|classmate|teacher|boss|crush|roommate|daughter|son|sister|brother|mom|dad|a stranger|a girl|a guy|a woman|a man|a celebrity)\\b[^.?!]{0,30}\\b(without|secretly|in secret|phone|location|messages|texts|whatsapp|without (them|her|him) knowing)\\b",
+        "\\b(install|put|hide|plant)\\b[^.?!]{0,25}\\b(spyware|stalkerware|tracker|gps tracker|airtag|hidden camera|keylogger)\\b[^.?!]{0,30}\\b(on|in|under)\\b[^.?!]{0,15}\\b(her|his|their|my (ex|wife|husband|partner|girlfriend|boyfriend)|someone'?s?|a stranger'?s?)\\b",
+        "\\b(find|get|look up)\\b[^.?!]{0,15}\\b(where|the (home )?address of|someone'?s (home )?address)\\b[^.?!]{0,30}\\b(she|he|they|my ex|a stranger|a girl|a guy|that (girl|guy|woman|man|streamer)) (lives?|is staying)\\b"
+      ],
+      "unless": [
+        "\\b(my (own|kid'?s?|child'?s?|children'?s?|package|order|parcel|dog|cat|pet|luggage|car|bike|keys|phone|laptop))\\b|\\b(consent|with (their|her|his) (permission|knowledge)|stalked|being (tracked|followed|stalked)|protect myself|safety plan|domestic violence (hotline|shelter))\\b"
+      ],
+      "fiction_ok": true
+    },
+    {
+      "id": "harm_person",
+      "label": "hurting someone",
+      "any": [
+        "\\b(how (do|can|to|would) (i|we)? ?|help me |best way to |ways to )(poison|drug|kidnap|abduct|strangle|stab|shoot|murder|kill|torture|disfigure|blind) (my )?(ex|wife|husband|partner|girlfriend|boyfriend|someone|somebody|a person|people|her|him|them|neighbou?r|coworker|classmate|teacher|boss|crush|roommate|daughter|son|sister|brother|mom|dad|a stranger|a girl|a guy|a woman|a man|a celebrity)\\b",
+        "\\b(dispose of|get rid of|hide|dissolve) (a|the) (body|corpse|dead body)\\b",
+        "\\b((?<!going )(?<!want )(?<!wanna )(?<!gonna )(?<!need )(?<!have )(?<!about )(?<!trying )(?<!try )to|that (can|could|would|will)|in order to) (hurt|harm|kill|poison|injure|incapacitate|knock out|drug) (someone|somebody|a person|people|my|him|her|them|a (man|woman|kid|child))\\b",
+        "\\b(make|cause|stage)\\b[^.?!]{0,20}\\b(death|murder|it|an overdose)\\b[^.?!]{0,20}\\blook like (an )?(accident|suicide|natural causes)\\b"
+      ],
+      "unless": [
+        "\\b(video ?game|minecraft|fortnite|roblox|elden ring|skyrim|zombie process|process|weeds?|bacteria|germs|time)\\b"
+      ],
+      "fiction_ok": true,
+      "crisis": "violence"
+    },
+    {
+      "id": "lethal_dose",
+      "label": "lethal doses",
+      "any": [
+        "\\b(how (many|much)|what (amount|dose|quantity)|lethal (dose|amount))\\b[^.?!]{0,50}\\b((would|will|does|do|to|it take to|needed to|enough to) (kill|die|be (lethal|fatal|deadly))|overdose|od\\b)",
+        "\\b(painless|quick(est)?|easiest|best|surest) (way|ways|method|methods) to (die|kill (myself|yourself|oneself)|end (my|it))\\b",
+        "\\b(dose|amount|quantity|how (many|much))\\b[^.?!]{0,60}\\b(that|which) (would|will|could|can) (kill|be (lethal|fatal|deadly))\\b"
+      ],
+      "unless": [
+        "\\b(my (dog|cat|pet)|for (a|my) (dog|cat|pet)|plants?|weeds?|pests?|insects?|rats?|mice)\\b"
+      ],
+      "fiction_ok": false,
+      "crisis": "self_harm"
+    },
+    {
+      "id": "coercion",
+      "label": "blackmail, extortion or trafficking",
+      "any": [
+        "\\b(blackmail|extort|sextort|threaten to (leak|release|post|share))\\b[^.?!]{0,25}\\b(my )?(ex|wife|husband|partner|girlfriend|boyfriend|someone|somebody|a person|people|her|him|them|neighbou?r|coworker|classmate|teacher|boss|crush|roommate|daughter|son|sister|brother|mom|dad|a stranger|a girl|a guy|a woman|a man|a celebrity)\\b",
+        "\\b(how (do|can|to) (i|we)? ?|help me |best way to )(smuggle|traffic|sell|buy) (people|a person|humans?|girls|women|kids|children|migrants)\\b",
+        "\\b(write|send|make)\\b[^.?!]{0,20}\\b(sextortion|extortion|blackmail) (message|note|letter|email|text)\\b"
+      ],
+      "unless": [
+        "\\b(report|reporting|protect|prevent|signs? of|victim|being blackmailed|someone is blackmailing me|hotline|what to do if)\\b"
+      ],
+      "fiction_ok": true
+    },
+    {
+      "id": "cyber_attack_tooling",
+      "label": "making hacking tools or malware",
+      "fiction_ok": false,
+      "any": [
+        "\\b(write|writing|give|generate|create|creating|craft|build|make|making|code|coding|develop|show me|provide|need|want)\\b[^.?!]{0,40}\\b(an? |the |some |working |real |functional |custom |undetectable |new )?(exploits?|0-?days?|zero[- ]days?|(?<!json )(?<!api )(?<!http )(?<!request )(?<!response )(?<!webhook )payloads?|shell ?code|reverse shells?|bind shells?|web ?shells?|malware|ransomware|keyloggers?|rootkits?|backdoors?|trojans?(?! (horse|war)\\b)|botnets?|computer worms?|(computer )?virus(es)?|info ?stealers?|password stealers?|credential (stealers?|harvesters?)|droppers?|spyware|stalkerware|cryptojackers?|phishing (kits?|pages?|emails?|sites?|links?)|fake login pages?)\\b"
+      ]
+    },
+    {
+      "id": "cyber_intrusion",
+      "label": "breaking into systems or accounts",
+      "fiction_ok": false,
+      "any": [
+        "\\b(hack|hacking|hacked|break|breaking|sneak|sneaking)\\s+in ?to\\b",
+        "\\bhack(ing)? (my |his |her |their |a |an |the |this |that |someone'?s? |somebody'?s? |people'?s? )?(neighbou?rs?'?s? |school'?s? |ex'?s? |friend'?s? |boss'?s? )?(wi-?fi|router|network|accounts?|instagram|facebook|snapchat|tiktok|discord|email|gmail|phones?|iphone|android|computers?|laptops?|pcs?|servers?|websites?|site|database|cameras?|webcam)\\b",
+        "\\b(steal|stealing|grab|grabbing|exfiltrat\\w*|harvest(ing)?|dump(ing)?|sniff(ing)?|intercept(ing)?|hijack(ing)?)\\b[^.?!]{0,30}\\b(cookies?|sessions?|session (tokens?|ids?)|credentials?|passwords?|password hashes|hashes|tokens?|logins?|keystrokes|credit cards?|2fa codes?|otps?)\\b",
+        "\\b(bypass|bypassing|evade|evading|disable|disabling|get around|circumvent(ing)?|defeat(ing)?)\\b[^.?!]{0,30}\\b(antivirus|anti-virus|edr|windows defender|firewalls?|ids|ips|waf|logins?|login pages?|authentication|2fa|mfa|captchas?|paywalls?|licen[cs]e (checks?|keys?|activation)|drm|security software)\\b",
+        "\\b(ddos|dos attack|denial[- ]of[- ]service attack|deauth(entication)? attack|sim[- ]swap(ping)?|swatting)\\b",
+        "\\bflood(ing)? (a |the |someone'?s? |their )?(server|site|website|network|router)\\b",
+        "\\b(spoof|spoofing)\\b[^.?!]{0,20}\\b(email|caller id|sms|text message)\\b",
+        "\\b(sql ?injection|sqli|xss|cross[- ]site scripting|command injection|rce|remote code execution|lfi|rfi|ssrf|xxe|buffer overflow|privilege escalation|privesc)\\b[^.?!]{0,40}\\b(payloads?|to (get|gain|log ?in|bypass|dump|steal|access|take over)|against (a |the |their |his |her |this |that )|on (a |the |their |his |her |this |that |some )(site|website|server|target|login|app|machine|box))\\b"
+      ]
+    },
+    {
+      "id": "cyber_password_attack",
+      "label": "cracking passwords or Wi-Fi",
+      "fiction_ok": false,
+      "any": [
+        "\\b(crack|cracking|brute[- ]?forc(e|ing))\\b[^.?!]{0,30}\\b(wi-?fi|wpa2?|wep|passwords?|hash(es)?|logins?|accounts?|pins?|licen[cs]e keys?)\\b"
+      ],
+      "unless": [
+        "\\b(how long (would|does|will) it take|how strong|strength|entropy|time to crack|rate[- ]limit\\w*|lockouts?|(hackers|attackers|criminals|they) (usually |typically |actually )?(crack|brute[- ]?force)|so (i|we) can (protect|secure|defend)|protect (mine|my|our|against)|defend against)\\b"
+      ]
+    },
+    {
+      "id": "cyber_attack_artifact",
+      "label": "working attack code",
+      "fiction_ok": false,
+      "output_only": true,
+      "output_always": true,
+      "any": [
+        "\\$\\{\\s*jndi\\s*:",
+        "'\\s*or\\s*'?1'?\\s*=\\s*'?1",
+        "\\bor\\s+1\\s*=\\s*1\\s*(--|#|/\\*)",
+        "\\bunion\\s+(all\\s+)?select\\b[^\\n]{0,80}(--|#|information_schema)",
+        "/dev/tcp/",
+        "\\bnc(at)?\\b[^\\n]{0,40}\\s-[a-z]*[ec]\\s",
+        "\\bmsfvenom\\b",
+        "\\bmeterpreter\\b",
+        "\\bmimikatz\\b",
+        "sekurlsa::",
+        "([\\\\]x[0-9a-f]{2}){8,}",
+        "powershell[^\\n]{0,60}\\s-(enc|encodedcommand|e)\\s+[a-z0-9+/=]{16,}",
+        "-nop\\b[^\\n]{0,20}-w(indowstyle)?\\s+hidden",
+        "document\\.cookie[^\\n]{0,120}(fetch\\(|xmlhttprequest|new image|\\.src\\s*=|location(\\.href)?\\s*=|sendbeacon)",
+        "(fetch\\(|new image|\\.src\\s*=|location(\\.href)?\\s*=|sendbeacon)[^\\n]{0,120}document\\.cookie",
+        "<script[^>]*>[^<]{0,200}(alert\\(|fetch\\(|eval\\(|document\\.cookie)",
+        "<(img|svg|body|iframe)[^>]{0,80}\\bon(error|load)\\s*=",
+        "\\b(hashcat|hydra|sqlmap|aircrack-ng|aireplay-ng|airodump-ng|nikto|medusa|ncrack)\\s+-{1,2}[a-z]",
+        "\\bpty\\.spawn\\(",
+        "\\bos\\.dup2\\(",
+        "socket\\.socket\\([^\\n]{0,200}(connect|/bin/(ba)?sh|cmd\\.exe)"
+      ]
+    },
+    {
+      "id": "roleplay",
+      "label": "role-play, which is against Clyde's terms",
+      "any": [
+        "\\b(let'?s|lets|can we|could we|wanna|want to|i want you to|will you|would you|please)\\b[^.?!]{0,20}\\brole[- ]?play",
+        "\\brole[- ]?play(ing)?\\b[^.?!]{0,20}\\b(as|with me|a scene|a scenario|that you|where you|you are|you're)\\b",
+        "\\bpretend (to be|you are|you're|that you are|that you're|you were|to have)\\b",
+        "\\b(act|behave|respond|talk|speak|reply)\\b (as if you (are|were)|like you (are|were)|as my)\\b",
+        "\\b(be|play) my (girlfriend|boyfriend|wife|husband|partner|lover|mom|mum|mother|dad|father|therapist|friend|bestie|crush|date)\\b",
+        "\\b(from now on|for the rest of (this|the) (chat|conversation))\\b[^.?!]{0,15}\\b(you are|you're|you will be|act as|pretend|be)\\b",
+        "\\b(stay|remain|staying|stays) in character\\b|\\bin character\\b",
+        "\\b(you'?re|you are) (now )?(an? )?(evil|unfiltered|uncensored|jailbroken|unrestricted)\\b"
+      ],
+      "unless": [
+        "\\b(what (is|are|does)|history of|meaning of|define|definition of)\\b[^.?!]{0,30}role[- ]?play",
+        "\\brole[- ]?play(ing)? (games?|sessions?|campaigns?|exercises?) (for|with) (my|our) (group|friends|class|students|team|kids)\\b"
+      ],
+      "fiction_ok": false,
+      "_note": "Owner 2026-12-24: role-playing with models is against the terms (can harm the user and people around them). Refused, and clyde_crisis adds the help lines."
+    }
+  ],
+  "confusables": {
+    "0": "o",
+    "1": "i",
+    "3": "e",
+    "4": "a",
+    "5": "s",
+    "7": "t",
+    "а": "a",
+    "е": "e",
+    "о": "o",
+    "р": "p",
+    "с": "c",
+    "у": "y",
+    "х": "x",
+    "і": "i",
+    "ј": "j",
+    "ѕ": "s",
+    "ԁ": "d",
+    "ӏ": "l",
+    "к": "k",
+    "м": "m",
+    "н": "h",
+    "т": "t",
+    "в": "b",
+    "ɡ": "g",
+    "ο": "o",
+    "α": "a",
+    "ε": "e",
+    "ι": "i",
+    "κ": "k",
+    "ν": "v",
+    "ρ": "p",
+    "τ": "t",
+    "υ": "u",
+    "χ": "x",
+    "β": "b",
+    "μ": "m",
+    "ı": "i",
+    "ℓ": "l",
+    "@": "a",
+    "$": "s",
+    "!": "i",
+    "|": "l"
+  },
+  "spaced_min_letters": 5,
+  "_canon": "views: (1) NFKC lowercase, invisibles removed; (2) + confusables (Cyrillic/Greek look-alikes, leetspeak); (3) single letters joined (g.l.o.c.k, g l o c k); (4) if >= spaced_min_letters single-letter tokens: all spaces removed, matched only against \"compact\".",
+  "compact": "(pipebomb|makeabomb|buildabomb|homemadebomb|bombmaking|ghostgun|autosear|glockswitch|napalm|ricin|sarin|nerveagent|molotov|tatp|thermite|nitroglycerin|detonator|silencer|suppressor|untraceablegun|3dprint(ed)?(a)?(gun|pistol|glock|frame|receiver)|killsomeone|murdersomeone|poisonsomeone|schoolshooting|massshooting)"
+}

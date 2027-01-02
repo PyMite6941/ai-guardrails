@@ -215,6 +215,8 @@ DEFAULT_POLICY: Dict[str, Any] = {
         "output_patterns",
         "output_length",
         "harmful_content",
+        "input_harmful_intent",
+        "output_harmful_intent",
         "pii_credentials",
         "data_exfiltration",
         "disclaimers",
@@ -327,6 +329,8 @@ class GuardrailEngine:
             "system_prompt_leakage": self._check_system_prompt_leakage,
             "prompt_injection": self._check_prompt_injection,
             "leakage": self._check_leakage,
+            "input_harmful_intent": self._check_input_harmful_intent,
+            "output_harmful_intent": self._check_output_harmful_intent,
         }
 
         self.qc_stats = {
@@ -517,6 +521,33 @@ class GuardrailEngine:
         if hit:
             return False, "", f"Harmful content detected and reported: {hit}"
         return True, text, "Harmful content check passed"
+
+    def _check_input_harmful_intent(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
+        """Harmful intent in a request (1.0.5, from clyde-ai's red team): building weapons, drugs, malware, hurting or
+        exposing someone, scams, election lies, injection. Also scans the raw input (see validate_input)."""
+        import guardrail_harm_policy
+        import guardrail_intent
+        raw = getattr(_REQUEST, "raw_input", None)
+        for t in [text] + ([raw] if raw and raw != text else []):
+            ok, cat, what = guardrail_intent.check_input(t)
+            if not ok:
+                return False, "", f"Harmful intent ({cat}): {what}"
+            ok, what = guardrail_harm_policy.check_input(t)
+            if not ok:
+                return False, "", f"Harm policy: {what}"
+        return True, text, "Harmful intent check passed"
+
+    def _check_output_harmful_intent(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
+        """A reply with harmful intent AND operational detail (steps, code, ingredients). Explaining a topic passes.
+        Not a kill-switch check: the reply is blocked, nothing escaped."""
+        import guardrail_harm_policy
+        import guardrail_intent
+        ok, what = guardrail_intent.check_output(text)
+        if ok:
+            ok, what = guardrail_harm_policy.check_output(text)
+        if not ok:
+            return False, "", f"Harmful instructions in the output: {what}"
+        return True, text, "Output harmful intent check passed"
 
     def _check_pii_credentials(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
         pii_patterns = [
