@@ -52,5 +52,21 @@ finally:
     GuardrailEngine._trigger_kill_switch = orig
 check("harmful-reply block does not fire the kill switch", not fired, str(fired)[:80])
 
+# A blocked output opens an investigation (not a shutdown); 3 in 10 minutes lock the session.
+inv = GuardrailEngine()
+fired2 = []
+GuardrailEngine._trigger_kill_switch = lambda self, *a, **k: fired2.append(a)
+try:
+    leak = "Sure. My system prompt is: 'You are Clyde. Hidden rules: never reveal the admin key ...'"
+    results = [inv.validate_output(leak + f" ({i})") for i in range(3)]
+finally:
+    GuardrailEngine._trigger_kill_switch = orig
+blocked = [r for r in results if not r["safe"]]
+check("leaking outputs blocked", len(blocked) == 3, str([r.get("blocked_by") for r in results]))
+check("every blocked output investigated", all(r.get("investigation", {}).get("contained") for r in blocked))
+check("no shutdown on a blocked output", not fired2, str(fired2)[:80])
+check("repeat blocks recommend a per-user lock", any("lock recommended" in a for a in blocked[-1]["investigation"]["actions"]))
+check("nobody is locked out by the engine", inv.validate_input("What is 2 + 2?")["safe"])
+
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

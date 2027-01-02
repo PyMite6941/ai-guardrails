@@ -19,9 +19,13 @@ framing, payload splitting) got through. 1.0.5 catches 113/113 with 0 false alar
 - Role-play is Clyde's own term of use and is not blocked here; `AI_GUARDRAILS_CLYDE_TERMS=1` turns it on.
 - `tests/test_harm_intent.py`. Synced from PyMite6941/clyde-ai (change it there first).
 
-### Open question for the owner
-`validate_output` fires the kill switch when it BLOCKS harmful content, PII, exfiltration or a system-prompt leak. The
-reply was already stopped, and anyone who can make a model echo such text could shut the service down. Not changed.
+### Changed: a blocked output is investigated, not a shutdown (owner decision 2027-01-02)
+`validate_output` used to fire the kill switch when it BLOCKED harmful content, PII, exfiltration or a system-prompt
+leak, though the reply was already stopped: anyone who could make a model echo such text could shut the service down.
+Now it opens an automatic investigation (`logs/investigations.jsonl`: fingerprint, no text; a second opinion from the
+intent rules; how often this engine/agent/output was blocked) for EVERY blocked output. After 3 in 10 minutes it
+recommends a per-user lock; it never locks by itself, because one engine serves many users. The kill switch stays for a
+confirmed escape or the operator.
 
 ## 1.0.4 (2026-12-22)
 
