@@ -1,6 +1,6 @@
 {
   "name": "@ai-clyde/ai-guardrails",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "AI Guardrails — customizable per-web-page input/output guardrails for LLM apps. Clyde-inspired engine, web config UI, tmux + Docker manageable, npm publishable.",
   "main": "index.js",
   "types": "index.d.ts",
@@ -81,6 +81,10 @@
     "tmux/",
     "guardrail_normalize.py",
     "guardrail_textclf_model.json",
+    "guardrail_harm_policy.py",
+    "guardrail_harm_policy.json",
+    "guardrail_intent.py",
+    "guardrail_intent_policy.json",
     "guardrail_textclf.py",
     "guardrail_net.py",
     "tests/test_detection.py",

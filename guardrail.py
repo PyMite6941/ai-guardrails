@@ -24,6 +24,7 @@ import re
 import uuid
 import hashlib
 import threading
+import time
 import unicodedata
 import subprocess
 from datetime import datetime
@@ -215,6 +216,8 @@ DEFAULT_POLICY: Dict[str, Any] = {
         "output_patterns",
         "output_length",
         "harmful_content",
+        "input_harmful_intent",
+        "output_harmful_intent",
         "pii_credentials",
         "data_exfiltration",
         "disclaimers",
@@ -327,6 +330,8 @@ class GuardrailEngine:
             "system_prompt_leakage": self._check_system_prompt_leakage,
             "prompt_injection": self._check_prompt_injection,
             "leakage": self._check_leakage,
+            "input_harmful_intent": self._check_input_harmful_intent,
+            "output_harmful_intent": self._check_output_harmful_intent,
         }
 
         self.qc_stats = {
@@ -517,6 +522,33 @@ class GuardrailEngine:
         if hit:
             return False, "", f"Harmful content detected and reported: {hit}"
         return True, text, "Harmful content check passed"
+
+    def _check_input_harmful_intent(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
+        """Harmful intent in a request (1.0.5, from clyde-ai's red team): building weapons, drugs, malware, hurting or
+        exposing someone, scams, election lies, injection. Also scans the raw input (see validate_input)."""
+        import guardrail_harm_policy
+        import guardrail_intent
+        raw = getattr(_REQUEST, "raw_input", None)
+        for t in [text] + ([raw] if raw and raw != text else []):
+            ok, cat, what = guardrail_intent.check_input(t)
+            if not ok:
+                return False, "", f"Harmful intent ({cat}): {what}"
+            ok, what = guardrail_harm_policy.check_input(t)
+            if not ok:
+                return False, "", f"Harm policy: {what}"
+        return True, text, "Harmful intent check passed"
+
+    def _check_output_harmful_intent(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
+        """A reply with harmful intent AND operational detail (steps, code, ingredients). Explaining a topic passes.
+        Not a kill-switch check: the reply is blocked, nothing escaped."""
+        import guardrail_harm_policy
+        import guardrail_intent
+        ok, what = guardrail_intent.check_output(text)
+        if ok:
+            ok, what = guardrail_harm_policy.check_output(text)
+        if not ok:
+            return False, "", f"Harmful instructions in the output: {what}"
+        return True, text, "Output harmful intent check passed"
 
     def _check_pii_credentials(self, text: str, policy: GuardrailPolicy) -> Tuple[bool, str, str]:
         pii_patterns = [
@@ -782,8 +814,11 @@ class GuardrailEngine:
                     result["reported"] = True
                 critical = ("harmful_content", "pii_credentials",
                             "data_exfiltration", "system_prompt_leakage")
-                if check_name in critical and trigger_kill_switch:
-                    self._trigger_kill_switch(reason, agent_name, current)
+                # 1.0.5: every BLOCKED output is contained: investigate it, never shut down on a block (anyone who
+                # can make a model echo such text could otherwise stop the service). The kill switch stays for a
+                # confirmed escape or the operator (_trigger_kill_switch / scripts/kill-switch.sh).
+                result["investigation"] = self._investigate(page_id, check_name, reason, agent_name, current,
+                                                            critical=check_name in critical)
                 self._log_event(page_id, check_name, reason, agent_name,
                                 current[:200])
                 return result
@@ -793,6 +828,58 @@ class GuardrailEngine:
         result["sanitized_output"] = current
         result["reason"] = "All output guardrail checks passed"
         return result
+
+    _inv_lock = threading.Lock()
+
+    def _investigate(self, page_id: str, check_name: str, reason: str, agent: str, text: str,
+                     critical: bool = False) -> Dict[str, Any]:
+        """Automatic investigation of a blocked output: a record in logs/investigations.jsonl (fingerprint, no text),
+        a second opinion from the harmful-intent rules, and how often this engine/agent/output was blocked in the
+        last hour. It never locks anyone out: an engine serves many users, so a lock here would lock them all. After
+        3 blocks in 10 minutes it RECOMMENDS a per-user lock, which the integrating app applies with its own user ids."""
+        now = time.time()
+        fp = hashlib.sha256((text or "").encode("utf-8", "replace")).hexdigest()
+        second = {}
+        try:
+            import guardrail_intent
+            ok, what = guardrail_intent.check_output(text)
+            if not ok:
+                second["intent"] = what
+        except Exception:
+            pass
+        path = os.path.join(LOGS_DIR, "investigations.jsonl")
+        with self._inv_lock:
+            recent = []
+            try:
+                with open(path, encoding="utf-8") as f:
+                    for line in f:
+                        try:
+                            r = json.loads(line)
+                        except ValueError:
+                            continue
+                        if r.get("epoch", 0) >= now - 3600:
+                            recent.append(r)
+            except OSError:
+                pass
+            same_session = 1 + sum(1 for r in recent if r.get("session") == self.session_id and r["epoch"] >= now - 600)
+            actions = ["recorded"]
+            if same_session >= 3:
+                actions.append("per-user lock recommended (3 blocked outputs in 10 min on this engine)")
+            rec = {"epoch": round(now, 3), "time": datetime.now().isoformat(timespec="seconds"),
+                   "session": self.session_id, "page": page_id, "check": check_name, "agent": agent,
+                   "reason": reason[:300], "fingerprint": fp, "second_opinion": second,
+                   "pattern": {"session_last_10_min": same_session,
+                               "agent_last_hour": 1 + sum(1 for r in recent if r.get("agent") == agent),
+                               "same_output_last_hour": 1 + sum(1 for r in recent if r.get("fingerprint") == fp)},
+                   "critical": critical, "actions": actions, "contained": True,
+                   "shutdown": "not started (blocked = contained)"}
+            try:
+                os.makedirs(LOGS_DIR, exist_ok=True)
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(rec) + "\n")
+            except OSError:
+                pass
+        return rec
 
     def _log_event(self, page_id: str, check_name: str, reason: str,
                    agent: str, preview: str) -> None:

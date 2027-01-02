@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-guardrails"
-version = "1.0.4"
+version = "1.0.5"
 description = "Customizable per-web-page input/output guardrails for LLM applications. Clyde-inspired engine: guardrails are executable code, not just prompts."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -54,6 +54,8 @@ py-modules = [
     "guardrail_classifier",
     "guardrail_cli",
     "guardrail_hardware",
+    "guardrail_harm_policy",
+    "guardrail_intent",
     "guardrail_human_loop",
     "guardrail_integrity",
     "guardrail_leakage",
@@ -78,7 +80,7 @@ py-modules = [
 ]
 
 [tool.setuptools.data-files]
-"share/ai-guardrails" = ["guardrail_textclf_model.json"]
+"share/ai-guardrails" = ["guardrail_textclf_model.json", "guardrail_intent_policy.json", "guardrail_harm_policy.json"]
 "share/ai-guardrails/policies" = ["policies/default.json"]
 
 [tool.black]

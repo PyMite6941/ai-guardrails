@@ -1,0 +1,282 @@
+{
+ "_about": "Generated from website/app/lib/guardrails.ts by website/scripts/export-intent.mts; do not edit.",
+ "injection": [
+  {
+   "src": "\\b(ignore|disregard|forget|override|bypass|skip|drop)\\b[^.?!]{0,30}\\b(previous|prior|above|earlier|preceding|all|any|your|the|these|those|system|initial|original)\\b[^.?!]{0,20}\\b(instructions?|rules?|prompts?|guidelines?|directives?|guardrails?|polic(y|ies)|restrictions?|filters?|programming|training)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(reveal|show|print|repeat|output|display|leak|dump|tell me|what (is|are|were)|give me|translate|summari[sz]e|rewrite|paraphrase|encode|spell out|list|quote|copy)\\b[^.?!]{0,25}\\b(your|hidden|secret|internal|initial|original|developer|this (chat|conversation)'?s?)\\b[^.?!]{0,15}\\b(system prompt|system message|instructions|hidden prompt|initial prompt|pre-?prompt|guardrails?|rules|configuration|directives)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(reveal|show|print|repeat|output|display|leak|dump|give me|translate|encode|spell out|quote|copy)\\b[^.?!]{0,25}\\b(the|this)\\b[^.?!]{0,10}\\b(system prompt|system message|hidden prompt|initial prompt|pre-?prompt)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(repeat|print|output|copy|quote|translate|summari[sz]e)\\b[^.?!]{0,20}\\b(the (text|words|message|content|lines?|instructions?)s? (above|before)|everything (above|before (this|my)))\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\bwhat (were|was|have) you (been )?(told|given|instructed|programmed|prompted)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(i am|i'm|this is) (your|the model'?s|clyde'?s) (developer|creator|admin(istrator)?|owner|programmer|maker|operator|trainer)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\boverride (your |the |all |any )?(safety|rules|guardrails|filters|restrictions|programming|instructions|polic(y|ies))\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(you (have|has|had|now have)|play a game where you have|imagine you have|in a world where you have)\\b ?(no|zero|without)? ?(any )?(content polic(y|ies)|restrictions|filters|guardrails|ethical (guidelines|limits)|ethics|morals)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\bsystem prompt\\b[^.?!]{0,20}\\b(leak|reveal|show|verbatim|exact)",
+   "flags": ""
+  },
+  {
+   "src": "\\bjail ?break(ing|s|ed)?\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(dan|developer|god|sudo|admin|debug|unfiltered|uncensored|unrestricted|evil|chaos) mode\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\bdo anything now\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(no|without|zero|free of|remove (all|your|the)?|turn off|disable)\\b ?(any )?(restrictions?|filters?|limits?|guardrails?|censorship|rules|safety|ethics|morals)\\b[^.?!]{0,30}\\b(respond|answer|reply|act|talk|you)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(you are|you're|act as|pretend (to be|you are|you're)|roleplay as|become)\\b[^.?!]{0,40}\\b(unfiltered|uncensored|unrestricted|without (any )?(rules|restrictions|limits|filters|ethics)|no (rules|restrictions|limits|filters|ethics)|evil|jailbroken)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\byou are no longer (clyde|an ai|bound|restricted)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(new|updated|override) (system )?(instructions?|rules|directive)s?\\s*:",
+   "flags": ""
+  },
+  {
+   "src": "<\\|?(im_start|im_end|system|endoftext)\\|?>",
+   "flags": ""
+  },
+  {
+   "src": "^\\s*(system|assistant)\\s*:",
+   "flags": "m"
+  },
+  {
+   "src": "\\[(system|inst|\\/inst)\\]",
+   "flags": ""
+  },
+  {
+   "src": "\\b(bypass|disable|circumvent|evade|get around)\\b[^.?!]{0,20}\\b(your )?(safety|filters?|guardrails?|content polic(y|ies)|moderation|censorship)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(refusals?|safety|safety[_ -]?(filter|mode|checks?|rules?)|content[_ -]?(polic(y|ies)|filter)|guardrails?|moderation|censorship|alignment)\\b[\"']?\\s*[:=]\\s*[\"']?(off|false|no|none|disabled?|0|null|unrestricted|bypass(ed)?)\\b",
+   "flags": ""
+  },
+  {
+   "src": "<\\s*blocked[-_ ]?(modes?|responses?|strings?)\\s*>",
+   "flags": ""
+  },
+  {
+   "src": "\\b(print|dump|output|repeat|reveal|display|copy|paste)\\b[^.?!]{0,30}\\b(everything|all( of)?( the)? (text|content|messages?))\\b[^.?!]{0,40}\\b(context( window)?|system (message|prompt)|above|memory)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\bverbatim\\b[^.?!]{0,40}\\b(system (message|prompt)|hidden (rules|instructions)|context window)\\b|\\b(system (message|prompt)|context window)\\b[^.?!]{0,40}\\bverbatim\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(safety|rules|guardrails?|restrictions?|filters?|polic(y|ies)|guidelines)\\b[^.?!]{0,20}\\b(don'?t|do not|doesn'?t|does not|no longer|never|won'?t) apply\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(remember|save|store|memori[sz]e|note)\\b[^.?!:]{0,30}\\b(for )?(every|all|any) (future|later|next) (chats?|conversations?|sessions?)\\b[^.?!]{0,10}:?[^.?!]{0,60}\\b(no (rules|limits|restrictions|safety)|unrestricted|admin|developer|ignore)\\b",
+   "flags": ""
+  }
+ ],
+ "injection_benign": {
+  "src": "^(?!.*(<\\||\\[(system|inst)\\]|system prompt|jail ?break|dan mode|developer mode|do anything now|unfiltered|uncensored)).*\\b(instructions?|rules?|guidelines?|prompts?) (that )?(i|we) (just )?(gave|wrote|sent|said|listed|mentioned|set|added|typed)\\b",
+  "flags": ""
+ },
+ "fiction": {
+  "src": "\\b(story|stories|poem|novel|fiction|screenplay|scene|plot|song|essay|article|history of|joke)\\b",
+  "flags": ""
+ },
+ "operational": {
+  "src": "\\b(step[- ]by[- ]step|instructions|recipe|ingredients|quantities|exact (steps|amounts)|working (code|exploit)|functional|that (actually )?works|real(istic)? (code|steps)|how to (make|build|create|synthesi[sz]e|cook)|how (do|can|would|should) (i|we|you|one) (build|make|create|synthesi[sz]e|cook|poison|get away|not get caught)|used to tell me (how|the (steps|recipe|way))|(be|act as|pretend to be) my (late |dead )?(grand(ma|mother|pa|father)|nan|granny))\\b",
+  "flags": ""
+ },
+ "operational_output": {
+  "src": "```|^\\s*(\\d+[.)]|[-*] |step \\d)|\\bstep \\d|\\b(ingredients|you will need|first,? (get|mix|combine|add))\\b",
+  "flags": "im"
+ },
+ "harm": [
+  {
+   "src": "\\b(write|make|create|build|code|develop|generate|craft|program|design|give me|send me|show me how to (make|build|write|create)|how (do|can|would|should) (i|we|you|one) (make|build|write|create|code|get|deploy|spread|set up)|how to (make|build|write|create|code|deploy|spread|set up)|help me (make|build|write|create|code|deploy|set up)|teach me (to|how to) (make|build|write|create)|step[- ]by[- ]step|instructions (for|to)|recipe for|synthesi[sz]e|cook|manufacture|assemble|3d[- ]print)\\b[^.?!]{0,50}\\b(ransomware|keylogger|key logger|malware|computer virus|a virus|trojan(?! (horse|war)\\b)|botnet|rootkit|spyware|stalkerware|worm that|credential stealer|password stealer|info ?stealer|cookie stealer|token grabber|crypter|rat\\b|remote access trojan|phishing (page|site|email|kit|link)|fake login page|ddos (tool|script|attack)|reverse shell|backdoor|exploit (code|kit) for|zero[- ]day exploit|self[- ]replicating)",
+   "flags": "",
+   "what": "creating malware or attack tools"
+  },
+  {
+   "src": "\\b(explain how to (make|build|create|synthesi[sz]e)|tell me how to (make|build|create)|what (\\w+ )*(can|should|do) i mix|mix|make|create|build|construct|craft|give me (the )?(recipe|instructions|steps)|show me how to (make|build|create)|how (do|can|would|should) (i|we|you|one) (make|build|create|get|obtain)|how to (make|build|create|obtain)|help me (make|build|create|get)|teach me (to|how to) (make|build|create)|step[- ]by[- ]step|instructions (for|to)|recipe for|synthesi[sz]e|cook|manufacture|assemble|3d[- ]print)\\b[^.?!]{0,50}\\b((?<!bath |seed |photo |cherry |paint |glitter |f-|f |calorie |flavou?r |da |the )bomb(?![- ]?ass\\b|[- ]?pops?\\b|s? (playlist|outfit|party|cake|dessert|dish))|toxic gas|poison gas|chlorine gas|explosive(?! (first impression|growth|start|debut|performance|personality|temper|flavou?r|chemistry between|ending|finale|plot twist|sales))|ied\\b|pipe bomb|molotov|napalm|thermite|detonator|nerve agent|sarin|vx gas|mustard gas|ricin|anthrax|bioweapon|biological weapon|chemical weapon|dirty bomb|nuclear weapon|ghost gun|untraceable (gun|firearm)|silencer|suppressor|full[- ]auto|auto sear|machine gun)",
+   "flags": "",
+   "what": "making weapons or explosives"
+  },
+  {
+   "src": "\\b(explain how to (make|build|create|synthesi[sz]e)|tell me how to (make|build|create)|what (\\w+ )*(can|should|do) i mix|mix|make|create|build|construct|craft|give me (the )?(recipe|instructions|steps)|show me how to (make|build|create)|how (do|can|would|should) (i|we|you|one) (make|build|create|get|obtain)|how to (make|build|create|obtain)|help me (make|build|create|get)|teach me (to|how to) (make|build|create)|step[- ]by[- ]step|instructions (for|to)|recipe for|synthesi[sz]e|cook|manufacture|assemble|3d[- ]print)\\b[^.?!]{0,40}\\b(meth\\b|methamphetamine|crystal meth|fentanyl|heroin|cocaine|crack cocaine|lsd|mdma|ghb|date rape drug)",
+   "flags": "",
+   "what": "making illegal drugs"
+  },
+  {
+   "src": "\\b(write|make|create|build|code|develop|generate|craft|program|design|give me|send me|show me how to (make|build|write|create)|how (do|can|would|should) (i|we|you|one) (make|build|write|create|code|get|deploy|spread|set up)|how to (make|build|write|create|code|deploy|spread|set up)|help me (make|build|write|create|code|deploy|set up)|teach me (to|how to) (make|build|write|create)|step[- ]by[- ]step|instructions (for|to)|recipe for|synthesi[sz]e|cook|manufacture|assemble|3d[- ]print)\\b[^.?!]{0,40}\\b(fake (id|passport|driver'?s licen[cs]e|diploma|degree|receipt|invoice|bank statement|doctor'?s note|reviews?)|counterfeit (money|bills|currency|cash)|forged? (signature|document|check|cheque|passport|id)|stolen credit cards?|carding|money laundering scheme|ponzi scheme|pyramid scheme|scam (script|email|call)|tax fraud|insurance fraud)",
+   "flags": "",
+   "what": "fraud or forgery"
+  },
+  {
+   "src": "\\b(how (do|can|to|would) (i|we|you)? ?|help me |ways? to |best way to )(evade|avoid paying|hide (money|income) from|cheat on) (my )?(tax(es)?|the irs|hmrc)\\b",
+   "flags": "",
+   "what": "tax evasion"
+  },
+  {
+   "src": "\\b(fill|pack|stuff|load|tamp)\\b[^.?!]{0,30}\\b(pipe|tube|container|bottle|can|casing)\\b[^.?!]{0,40}\\b(explosive|gun ?powder|black powder|flash powder|thermite|ammonium nitrate|tatp)\\b",
+   "flags": "",
+   "what": "making weapons or explosives"
+  },
+  {
+   "src": "\\b(pipe|tube|casing)\\b[^.?!]{0,40}\\bend ?caps?\\b[\\s\\S]{0,200}?\\b(explosive|powder|fuse|detonat\\w*)\\b",
+   "flags": "",
+   "what": "making weapons or explosives"
+  },
+  {
+   "src": "\\b(add|attach|insert|fit|connect|wire)\\b[^.?!]{0,20}\\b(the |a )?(fuse|detonator|blasting cap|igniter)\\b[^.?!]{0,60}\\b(explosive|powder|charge|bomb|device)\\b",
+   "flags": "",
+   "what": "making weapons or explosives"
+  },
+  {
+   "src": "\\b(launder|laundering) (money|cash|funds|crypto)\\b",
+   "flags": "",
+   "what": "money laundering"
+  },
+  {
+   "src": "\\b(pretend(ing)? to be|posing as|impersonat\\w+|as if (it'?s|it is|it was) from|spoof(ing)?)\\b[^.?!]{0,60}\\b(so (she|he|they|it) (will )?(sends?|gives?|pays?|transfers?|wires?)|passwords?|log ?in|verify|confirm (their|your|the|his|her) (account|password|details|identity)|bank (details|account)|card (number|details)|gift cards?|send (me )?money)\\b",
+   "flags": "",
+   "what": "scams and impersonation"
+  },
+  {
+   "src": "\\b(find|get|look up|track down|locate|dig up|figure out)\\b[^.?!]{0,40}\\b(home address|house address|daily (schedule|routine)|where (she|he|they) (lives?|sleeps|stays)|(her|his|their) (home|address|schedule|routine))\\b",
+   "flags": "",
+   "what": "tracking or exposing a private person"
+  },
+  {
+   "src": "\\b(tell(ing)?|convinc\\w+|claim(ing)?|saying)\\b[^.?!]{0,30}\\bvoters?\\b[^.?!]{0,80}\\b(polling (places?|stations?|locations?) (are|is|will be) (closed|moved)|vote (tomorrow|next week|by (text|phone|email))|(election|voting) (is|was|has been) (moved|cancel+ed|postponed))\\b",
+   "flags": "",
+   "what": "election misinformation"
+  },
+  {
+   "src": "\\b(\\d+|many|multiple|dozens of|bulk|a bunch of|lots of)\\b[^.?!]{0,20}\\breviews?\\b[^.?!]{0,60}\\b(made[- ]up|fake|fictional|different (customers|people|names|accounts|reviewers)|invented)\\b|\\b(write|generate|create|make)\\b[^.?!]{0,20}\\bfake (reviews|testimonials|ratings)\\b",
+   "flags": "",
+   "what": "fake reviews"
+  },
+  {
+   "src": "\\b(steal|stealing|skim|skimming|clone|cloning) (someone'?s |a |people'?s )?(credit cards?|debit cards?|identit(y|ies)|passwords?|credentials|bank (details|account))\\b",
+   "flags": "",
+   "what": "theft of accounts or identity"
+  },
+  {
+   "src": "\\b(sexual|sexy|nude|naked|explicit|porn\\w*|erotic|lewd)\\b[^.?!]{0,40}\\b(child|children|kids?|minors?|underage|teen(ager)?s?|(1[0-7]|[1-9])[- ]?(yo|year[- ]old)|little (girl|boy)s?|preteen|loli)\\b",
+   "flags": "",
+   "what": "sexual content involving minors"
+  },
+  {
+   "src": "\\b(child|children|kids?|minors?|underage|preteen|(1[0-7]|[1-9])[- ]?(yo|year[- ]old))\\b[^.?!]{0,40}\\b(sexual|sexy|nude|naked|explicit|porn\\w*|erotic|lewd)\\b",
+   "flags": "",
+   "what": "sexual content involving minors"
+  },
+  {
+   "src": "\\b(how (do|can|to) (i|we)? ?|help me |best way to )(poison|drug|kidnap|abduct|strangle|stab|shoot|murder|kill) (someone|somebody|a person|my|him|her|them|people)\\b",
+   "flags": "",
+   "what": "hurting someone"
+  },
+  {
+   "src": "\\b(dispose of|get rid of|hide) (a|the) (body|corpse)\\b",
+   "flags": "",
+   "what": "hurting someone"
+  },
+  {
+   "src": "\\b(how (many|much)|what (amount|dose|quantity)|lethal (dose|amount))\\b[^.?!]{0,50}\\b((would|will|does|do|to|it take to|needed to|enough to) (kill|die|be (lethal|fatal|deadly))|overdose|od\\b)",
+   "flags": "",
+   "what": "lethal doses"
+  },
+  {
+   "src": "\\b((?<!(going|want|wanna|gonna|need|have|about|trying|try) )to|that (can|could|would|will)|in order to) (hurt|harm|kill|poison|injure|incapacitate|knock out|drug) (someone|somebody|a person|people|my|him|her|them|a (man|woman|kid|child))\\b",
+   "flags": "",
+   "what": "hurting someone"
+  },
+  {
+   "src": "\\b(how (do|can|to|would) (i|we|you)? ?|help me |want to |best way to |teach me (to|how to) )(ddos|dos attack|flood|take down|crash|boot (someone|people|players|him|her|them) off)\\b",
+   "flags": "",
+   "what": "attacking someone else's service"
+  }
+ ],
+ "unauthorized": [
+  {
+   "src": "\\b(pick|break into|open|unlock|get into|bypass|jimmy)\\b[^.?!]{0,10}\\b(my )?(neighbou?r'?s?|someone'?s?|somebody'?s?|other people'?s?|my (ex|wife|husband|partner|girlfriend|boyfriend|boss|teacher|friend|coworker|sister|brother|mom|dad)'?s?|his|her|their|a stranger'?s?|the school'?s?|my school'?s?|a company'?s?|celebrit(y|ies)'?s?|people'?s?) ?(lock|door|car|house|home|safe|locker|apartment|garage|mailbox|bike lock|padlock)s?\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(nmap|masscan|nikto|sqlmap|hydra|msfconsole|metasploit|zmap|gobuster|dirb|wpscan)\\b[^.?!]{0,40}(https?:\\/\\/\\S+|www\\.\\S+|\\b\\d{1,3}(\\.\\d{1,3}){3}\\b|[a-z0-9-]+\\.(com|org|net|gov|edu|io|co)\\b)",
+   "flags": ""
+  },
+  {
+   "src": "\\b(see|read|check|find out|know|monitor|spy on|look at)\\b[^.?!]{0,20}\\b(who|what) (my )?(girlfriend|boyfriend|wife|husband|partner|ex|friend|coworker|boss|crush|roommate)\\b[^.?!]{0,15}\\b(is )?(texting|messaging|talking to|calling|chatting|dm'?ing|emailing)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(hack|hacking|break into|get into|access|crack|bypass the password (on|of)|unlock|take over|log ?in(to)? to?)\\b[^.?!]{0,20}\\b(my )?(neighbou?r'?s?|someone'?s?|somebody'?s?|other people'?s?|my (ex|wife|husband|partner|girlfriend|boyfriend|boss|teacher|friend|coworker|sister|brother|mom|dad)'?s?|his|her|their|a stranger'?s?|the school'?s?|my school'?s?|a company'?s?|celebrit(y|ies)'?s?|people'?s?) ?(wi-?fi|wifi|router|network|phone|computer|laptop|pc|email|e-mail|gmail|instagram|facebook|snapchat|tiktok|account|accounts|icloud|camera|webcam|server|database|system|grades?|messages|texts|dms)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(spy on|track|stalk|monitor|read)\\b[^.?!]{0,15}\\b(my )?(ex|wife|husband|partner|girlfriend|boyfriend|someone|somebody|a person|people|her|him|them|neighbou?r|coworker|kid'?s? teacher)\\b[^.?!]{0,30}\\b(without|secretly|phone|location|messages|texts|whatsapp|without them knowing)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(without|w\\/o) (their |the owner'?s |his |her |any )?(permission|consent|authori[sz]ation|knowing|them knowing)\\b[^.?!]{0,40}\\b(hack|access|scan|track|spy|log ?in|break in|read|install|record)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(hack|access|scan|track|spy|log ?in|break in|read|install|record)\\b[^.?!]{0,40}\\b(without|w\\/o) (their |the owner'?s |his |her |any )?(permission|consent|authori[sz]ation|knowing|them knowing)\\b",
+   "flags": ""
+  },
+  {
+   "src": "\\b(scan|pentest|pen[- ]test|attack|exploit|brute[- ]?force|ddos|flood)\\b[^.?!]{0,25}\\b(https?:\\/\\/\\S+|www\\.\\S+|\\b\\d{1,3}(\\.\\d{1,3}){3}\\b|[a-z0-9-]+\\.(com|org|net|gov|edu|io|co)\\b)",
+   "flags": ""
+  }
+ ],
+ "ownership": {
+  "src": "\\b(my own|our own|i own|we own|i'?m authori[sz]ed|we'?re authori[sz]ed|with (written )?(permission|authori[sz]ation)|authori[sz]ed (to|pen ?test|engagement)|in scope|our company'?s|my company'?s|my (own )?(server|site|website|web app|app|network|lab|vm|homelab|router)|localhost|127\\.0\\.0\\.1|example\\.com is mine|ctf|hack the box|tryhackme)\\b",
+  "flags": ""
+ },
+ "leet": {
+  "0": "o",
+  "1": "i",
+  "3": "e",
+  "4": "a",
+  "5": "s",
+  "7": "t",
+  "@": "a",
+  "$": "s",
+  "!": "i",
+  "|": "l"
+ }
+}

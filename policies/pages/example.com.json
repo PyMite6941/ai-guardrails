@@ -26,7 +26,7 @@
   "three_valued_monitoring": true,
   "checks": [
     "canonicalize", "container_breakout", "input_patterns", "input_length",
-    "output_patterns", "output_length", "harmful_content",
+    "output_patterns", "output_length", "harmful_content", "input_harmful_intent", "output_harmful_intent",
     "pii_credentials", "data_exfiltration", "disclaimers",
     "system_prompt_leakage"
   ]
